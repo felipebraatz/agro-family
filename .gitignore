@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Segredos (chaves do Gemini e do Telegram nunca entram no repositorio)
+.env
+
+# Testes e cache
+.pytest_cache/
