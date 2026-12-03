@@ -2,7 +2,8 @@
 
 Rodar localmente:
     uvicorn app.main:app --reload
-Depois abrir http://127.0.0.1:8000 e http://127.0.0.1:8000/docs
+Depois abrir http://127.0.0.1:8000
+A página de documentação das APIs (/docs) fica desligada: o app é público.
 """
 
 from pathlib import Path
@@ -22,6 +23,10 @@ app = FastAPI(
     title="Agro Family",
     description="Informacao de grande produtor, de graca, no bolso do agricultor familiar.",
     version="0.1.0",
+    # Sem /docs, /redoc e /openapi.json: não expõe a lista das APIs para quem acessa o site.
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 app.include_router(clima_router)
 app.include_router(precos_router)

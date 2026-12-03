@@ -19,8 +19,7 @@ uvicorn app.main:app --reload
 
 Depois abra:
 
-- http://127.0.0.1:8000 (página inicial, com links para clima, solo, chat e venda)
-- http://127.0.0.1:8000/docs (APIs do app)
+- http://127.0.0.1:8000 (escolha da cidade e, depois, o menu com chat, tempo e solo e venda)
 
 ## Como testar
 
