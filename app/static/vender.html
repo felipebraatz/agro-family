@@ -198,7 +198,7 @@
       <button id="btn-calcular" type="button">Calcular</button>
       <div id="status-preco" role="status" aria-live="polite"></div>
       <div id="resultado-preco"></div>
-    </section>    <p class="rodape">Preços: Conab (Prohort). Leis: planalto.gov.br.</p>
+    </section>    <p class="rodape">Preços: Conab (Prohort). Leis: planalto.gov.br. Assistência técnica por estado: Anater e cartilha do Pronaf (2024).</p>
   </main>
 
   <script src="/cidade.js"></script>
@@ -228,7 +228,7 @@
     });
     atualizarContagem();
 
-    // ---------- Ajuda por estado (só MT confirmado) ----------
+    // ---------- Ajuda por estado ----------
     const ESTADOS = {
       AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará",
       DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão",
@@ -254,23 +254,70 @@
       return p;
     }
 
+    // Órgão público de assistência técnica (Ater) de cada estado.
+    // Fontes: lista de entidades credenciadas da Anater e cartilha "Como acessar
+    // Crédito Rural pelo Pronaf" (Conexsus, out/2024). Sites conferidos em 03/12/2026.
+    // RR e TO só aparecem na cartilha.
+    const ATER = {
+      AC: ["Emater-AC", "", "(68) 3226-5400", "https://emater.ac.gov.br"],
+      AL: ["Emater-AL", "Instituto de Inovação para o Desenvolvimento Rural Sustentável", "(82) 3315-7077", "https://emater.al.gov.br"],
+      AP: ["Rurap", "Instituto de Desenvolvimento Rural do Amapá", "(96) 3212-9527", "https://rurap.portal.ap.gov.br"],
+      AM: ["Idam", "Instituto de Desenvolvimento Agropecuário e Florestal Sustentável do Estado do Amazonas", "(92) 3614-8156", "https://www.idam.am.gov.br"],
+      BA: ["Bahiater", "Superintendência Baiana de Assistência Técnica e Extensão Rural", "(71) 3116-9903", "https://www.ba.gov.br/sdr/bahiater"],
+      CE: ["Ematerce", "Empresa de Assistência Técnica e Extensão Rural do Ceará", "(85) 3101-2416", "https://www.ce.gov.br/ematerce"],
+      DF: ["Emater-DF", "Empresa de Assistência Técnica e Extensão Rural do Distrito Federal", "(61) 3311-9330", "https://emater.df.gov.br"],
+      ES: ["Incaper", "Instituto Capixaba de Pesquisa, Assistência Técnica e Extensão Rural", "(27) 3636-9800", "https://incaper.es.gov.br"],
+      GO: ["Emater-GO", "Agência Goiana de Assistência Técnica, Extensão Rural e Pesquisa Agropecuária", "(62) 3201-2300", "https://goias.gov.br/emater"],
+      MA: ["Agerp", "Agência Estadual de Pesquisa Agropecuária e Extensão Rural do Maranhão", "(98) 3249-9878", "https://www.agerp.ma.gov.br"],
+      MT: ["Empaer", "Empresa Mato-grossense de Pesquisa, Assistência e Extensão Rural", "(65) 3613-6252", "https://www.empaer.mt.gov.br"],
+      MS: ["Agraer", "Agência de Desenvolvimento Agrário e Extensão Rural", "(67) 3318-5100", "https://www.agraer.ms.gov.br"],
+      MG: ["Emater-MG", "Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais", "(31) 3349-8001", "https://www.emater.mg.gov.br"],
+      PA: ["Emater-PA", "Empresa de Assistência Técnica e Extensão Rural do Estado do Pará", "(91) 3299-3400", "https://emater.pa.gov.br"],
+      PB: ["Empaer", "Empresa Paraibana de Pesquisa, Extensão Rural e Regularização Fundiária", "(83) 3218-8101", "https://empaer.pb.gov.br"],
+      PR: ["IDR-Paraná", "", "(41) 3250-2100", "https://www.idrparana.pr.gov.br"],
+      PE: ["IPA", "Instituto Agronômico de Pernambuco", "(81) 3184-7200", "https://site.ipa.br"],
+      PI: ["Emater-PI", "Instituto de Assistência Técnica e Extensão Rural do Estado do Piauí", "(86) 3216-3858", "https://emater.pi.gov.br"],
+      RJ: ["Emater-Rio", "Empresa de Assistência Técnica e Extensão Rural do Estado do Rio de Janeiro", "(21) 3601-6717", "https://www.rj.gov.br/emater"],
+      RN: ["Emater-RN", "Instituto de Assistência Técnica e Extensão Rural do Rio Grande do Norte", "(84) 3232-2220", "https://www.emater.rn.gov.br"],
+      RS: ["Emater/RS", "Associação Riograndense de Empreendimentos de Assistência Técnica e Extensão Rural", "(51) 2125-3000", "https://www.emater.tche.br"],
+      RO: ["Emater-RO", "Entidade Autárquica de Assistência Técnica e Extensão Rural do Estado de Rondônia", "(69) 3211-3720", "https://rondonia.ro.gov.br/emater"],
+      RR: ["Seadi", "", "(95) 98402-1209", "https://seadi.rr.gov.br"],
+      SC: ["Epagri", "Empresa de Pesquisa Agropecuária e Extensão Rural de Santa Catarina", "(48) 3665-5000", "https://www.epagri.sc.gov.br"],
+      SP: ["CATI", "Coordenadoria de Assistência Técnica Integral", "(19) 3743-3700", "https://cati.agricultura.sp.gov.br"],
+      SE: ["Emdagro", "Empresa de Desenvolvimento Agropecuário de Sergipe", "(79) 3234-2601", "https://emdagro.se.gov.br"],
+      TO: ["Ruraltins", "", "(63) 3218-3101", "https://www.to.gov.br/ruraltins"],
+    };
+
+    function link(texto, href) {
+      const a = document.createElement("a");
+      a.textContent = texto;
+      a.href = href;
+      if (href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; }
+      return a;
+    }
+
     function mostrarAjuda(sigla) {
-      if (!sigla) { ajudaEstado.replaceChildren(); return; }
+      if (!sigla || !ATER[sigla]) { ajudaEstado.replaceChildren(); return; }
+      const [orgao, nome, telefone, site] = ATER[sigla];
       const c = document.createElement("div");
-      if (sigla === "MT") {
-        c.className = "cartao confirmado";
-        const h = document.createElement("h3");
-        h.textContent = "Mato Grosso: informações conferidas";
-        h.style.margin = "0 0 8px";
-        c.append(
-          h,
-          paragrafo("Em Mato Grosso, a assistência técnica pública é a Empaer (Empresa Mato-grossense de Pesquisa, Assistência e Extensão Rural). Ela ajuda a fazer o CAF e a participar do PAA e do PNAE."),
-          paragrafo("Procure o escritório da Empaer ou o sindicato rural do seu município.")
-        );
-      } else {
-        c.className = "aviso";
-        c.textContent = "Confira as regras do seu estado com a Emater ou o sindicato rural.";
-      }
+      c.className = "cartao confirmado";
+      const h = document.createElement("h3");
+      h.textContent = ESTADOS[sigla] + ": assistência técnica pública";
+      h.style.margin = "0 0 8px";
+      const quem = document.createElement("p");
+      const forte = document.createElement("strong");
+      forte.textContent = orgao;
+      quem.append(forte, nome ? " (" + nome + ")" : "");
+      const contato = document.createElement("p");
+      contato.append("Telefone: ", link(telefone, "tel:+55" + telefone.replace(/\D/g, "")), ". Site: ", link(site.replace(/^https:\/\/(www\.)?/, ""), site));
+      c.append(
+        h,
+        quem,
+        paragrafo("Procure o escritório do seu município para ajuda com o CAF, o PAA, o PNAE e a venda. O sindicato rural também ajuda."),
+        contato,
+        paragrafo("Regra de nota fiscal do estado: confira na Secretaria da Fazenda (a confirmar).")
+      );
+      c.lastChild.className = "a-confirmar";
       ajudaEstado.replaceChildren(c);
     }
 

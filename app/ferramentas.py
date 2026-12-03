@@ -26,7 +26,7 @@ GUIA_VENDA = {
     },
     "documento_principal": "CAF (Cadastro Nacional da Agricultura Familiar), que substituiu a DAP.",
     "onde_conseguir": "Emater ou sindicato rural do seu município.",
-    "regras_por_estado": "Ajuda por estado confirmada só para MT. Nos outros estados, confira as regras com a Emater ou o sindicato rural.",
+    "regras_por_estado": "Cada estado tem um órgão público de assistência técnica (Emater ou parecido). A tela Vender mostra o nome, o telefone e o site do órgão do seu estado. Regras de nota fiscal: confira na Secretaria da Fazenda do estado.",
     "a_confirmar": "Teto anual do PNAE por CAF, regra de nota fiscal por estado e regra do Selo Arte ainda não foram confirmados.",
 }
 
