@@ -308,7 +308,7 @@
         janelaCanal.querySelector("h2").textContent = conteudo.dataset.titulo;
         janelaCanal.querySelector(".janela-corpo").replaceChildren(...[...conteudo.children].map((n) => n.cloneNode(true)));
         janelaCanal.showModal();
-        janelaCanal.scrollTop = 0;
+        janelaCanal.querySelector(".janela-corpo").scrollTop = 0;
       });
     });
 

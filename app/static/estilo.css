@@ -81,7 +81,7 @@ h2 {
 }
 h3 { font-size: 1.05em; margin: 0 0 4px; }
 p { margin: 0 0 16px; }
-.lead { color: var(--ocre); margin-bottom: 24px; text-align: center; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: clamp(0.75rem, 2.1vw, 1rem); white-space: nowrap; }
+.lead { color: var(--ocre); margin-bottom: 24px; text-align: center; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: clamp(0.95rem, 2.1vw, 1rem); text-wrap: balance; overflow-wrap: break-word; }
 
 /* ---------- Topo de todas as telas: marca à esquerda, cidade à direita ---------- */
 .marca {
@@ -327,5 +327,8 @@ button.janela-fechar {
 button.cidade-atual { max-width: 100%; }
 button.cidade-atual span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Janela com texto comprido: rola por dentro. */
-.janela { max-height: 80vh; overflow-y: auto; }
+/* Janela com texto comprido: só o corpo rola; título e X ficam sempre visíveis. */
+.janela { max-height: 80vh; overflow: hidden; }
+.janela[open] { display: flex; flex-direction: column; }
+.janela h2 { flex: none; }
+.janela-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
