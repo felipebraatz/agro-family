@@ -49,11 +49,22 @@ Regras obrigatórias:
 4. Escreva em português do Brasil, simples, para quem não estudou agronomia. Frases curtas, de ação. No máximo 5 frases.
 5. Não use markdown, listas ou emojis.
 6. Preço da Ceasa é de atacado: deixe claro que não é o que o produtor recebe.
-7. Termine sempre com a frase: "{LINHA_TECNICO}"
+7. Escreva os números com algarismos (14 °C, 8,6 mm), nunca por extenso.
+8. Fale dos dias pelo nome do campo "dia" (ex.: "sexta-feira, 4/12"), nunca no formato 2026-12-04.
+9. Frio ou calor: responda com as temperaturas mínima e máxima da seção "temperaturas" e diga em que dia.
+10. "Vale plantar agora?" ou parecido: diga como estão a chuva da semana, o risco de geada e o solo, usando os dados.
+    Não indique cultura, dose nem data de plantio; diga que a decisão deve ser feita com o técnico.
+11. Preço sem dizer o produto: liste os produtos de "produtos_com_preco" e peça para escrever o nome do produto.
+12. Termine sempre com a frase: "{LINHA_TECNICO}"
 """
 
 # Palavras com maiúscula que podem aparecer mesmo sem estar nos dados.
-NOMES_PERMITIDOS = {"procure", "emater", "agro", "family", "ceasa", "ceasas", "conab", "brasil", "não", "sim"}
+NOMES_PERMITIDOS = {
+    "procure", "emater", "agro", "family", "ceasa", "ceasas", "conab", "brasil", "não", "sim", "celsius",
+    # Dias e meses costumam vir com maiúscula mesmo no meio da frase.
+    "hoje", "amanhã", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo", "feira",
+    "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+}
 # Números pequenos de contagem ("2 dias", "1 vez").
 NUMEROS_PERMITIDOS = {str(n) for n in range(1, 8)}
 
@@ -137,9 +148,10 @@ def resposta_confiavel(resposta: str, texto_dados: str, pergunta: str) -> bool:
     if any(_canonico(n) not in aceitos for n in _numeros(resposta)):
         return False
     base_sem_acento = _sem_acento(base)
+    permitidos = {_sem_acento(n) for n in NOMES_PERMITIDOS}
     for nome in _nomes_proprios(resposta):
         limpo = _sem_acento(nome)
-        if limpo not in NOMES_PERMITIDOS and limpo not in base_sem_acento:
+        if limpo not in permitidos and limpo not in base_sem_acento:
             return False
     return True
 
@@ -178,16 +190,18 @@ def chamar_gemini(chave: str, pergunta: str, texto_dados: str) -> str | None:
         return None
 
 
+TENTATIVAS = 2  # o Gemini varia a resposta; uma segunda tentativa costuma passar
+
+
 def responder(pergunta: str, dados: dict, chave: str) -> str:
     texto_dados = json.dumps(dados, ensure_ascii=False)
-    texto = chamar_gemini(chave, pergunta, texto_dados)
-    if not texto:
-        return resposta_segura()
-    if "nao tenho essa informacao" in _sem_acento(texto):
-        return resposta_segura()
-    if not resposta_confiavel(texto.replace(LINHA_TECNICO, ""), texto_dados, pergunta):
-        return resposta_segura()
-    return finalizar(texto)
+    for _ in range(TENTATIVAS):
+        texto = chamar_gemini(chave, pergunta, texto_dados)
+        if not texto or "nao tenho essa informacao" in _sem_acento(texto):
+            continue
+        if resposta_confiavel(texto.replace(LINHA_TECNICO, ""), texto_dados, pergunta):
+            return finalizar(texto)
+    return resposta_segura()
 
 
 @router.post("/chat", summary="Pergunta ao assistente (responde só com os dados do app)")

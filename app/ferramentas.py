@@ -4,6 +4,7 @@ O chatbot só pode responder com o que estas funções devolvem.
 """
 
 import re
+from datetime import date
 
 from app.alertas import LIMITE_CHUVA_MM, LIMITE_GEADA_C, LIMITE_RAJADA_KMH, gerar_alertas
 from app.clima import buscar_previsao
@@ -30,15 +31,41 @@ GUIA_VENDA = {
 }
 
 
+DIAS_DA_SEMANA = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo")
+
+
+def _nome_do_dia(iso: str, indice: int) -> str:
+    """'2026-12-04' -> 'sexta-feira, 4/12'. O primeiro dia da previsão é 'hoje'."""
+    try:
+        d = date.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return str(iso)
+    nome = "hoje" if indice == 0 else DIAS_DA_SEMANA[d.weekday()]
+    return f"{nome}, {d.day}/{d.month}"
+
+
+def _resumo_temperatura(dias: list[dict]) -> dict:
+    """Mínima e máxima da semana, para perguntas de frio e calor."""
+    resumo = {}
+    for chave, nome, escolher in (("temperatura_minima", "minima_da_semana", min), ("temperatura_maxima", "maxima_da_semana", max)):
+        valores = [(d[chave], d["dia"]) for d in dias if isinstance(d.get(chave), (int, float))]
+        if valores:
+            valor, dia = escolher(valores)
+            resumo[nome] = {"graus_celsius": valor, "dia": dia}
+    return resumo
+
+
 def ferramenta_clima(lat: float, lon: float) -> dict:
     previsao = buscar_previsao(lat, lon)
-    dias = [
-        {chave: dia.get(chave) for chave in ("data", "temperatura_maxima", "temperatura_minima", "chuva_mm", "rajada_kmh") if chave in dia}
-        for dia in previsao["dias"]
-    ]
+    dias = []
+    for i, dia in enumerate(previsao["dias"]):
+        item = {"dia": _nome_do_dia(dia.get("data"), i)}
+        item.update({chave: dia.get(chave) for chave in ("data", "temperatura_maxima", "temperatura_minima", "chuva_mm", "rajada_kmh") if chave in dia})
+        dias.append(item)
     alertas = [{"data": a["data"], "tipo": a["tipo"]} for a in gerar_alertas(previsao)]
     return {
         "dias": dias,
+        "temperaturas": _resumo_temperatura(dias),
         "alertas": alertas,
         "riscos": _resumo_riscos(alertas),
         "fonte": "Open-Meteo, previsão de 7 dias",
