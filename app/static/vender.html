@@ -120,12 +120,11 @@
           <dt>Quem pode</dt>
           <dd>Qualquer produtor.</dd>
           <dt>O que precisa</dt>
-          <dd>Para emitir nota fiscal, a inscrição de produtor rural no seu estado.
-            <span class="a-confirmar">Regra de nota fiscal por estado: a confirmar.</span></dd>
+          <dd>Nota fiscal eletrônica: desde 5/1/2026, o talão de papel não vale mais. Para emitir, a inscrição estadual de produtor rural. Veja como emitir no seu estado em "Regras do seu estado".</dd>
           <dt>Onde consegue</dt>
           <dd>Emater ou sindicato rural do seu município.</dd>
           <dt>Fonte</dt>
-          <dd>Secretaria da Fazenda do seu estado (a confirmar).</dd>
+          <dd><a href="https://www.confaz.fazenda.gov.br/legislacao/ajustes/2022/ajuste-sinief-10-22" target="_blank" rel="noopener">Ajuste SINIEF 10/2022 (nota eletrônica do produtor rural)</a> e Secretaria da Fazenda do seu estado.</dd>
         </dl>
     </div>
     <div class="canal-conteudo" id="canal-cooperativa" data-titulo="Cooperativa" hidden>
@@ -174,7 +173,7 @@
       <label><input type="checkbox" data-doc="cpf"> <span>CPF e documento com foto</span></label>
       <label><input type="checkbox" data-doc="endereco"> <span>Comprovante de endereço da propriedade</span></label>
       <label><input type="checkbox" data-doc="caf"> <span>CAF <small>Para vender ao governo (PAA e PNAE)</small></span></label>
-      <label><input type="checkbox" data-doc="inscricao"> <span>Inscrição de produtor rural <small>Para nota fiscal (regra do estado a confirmar)</small></span></label>
+      <label><input type="checkbox" data-doc="inscricao"> <span>Inscrição de produtor rural <small>Para emitir a nota fiscal eletrônica, na Sefaz</small></span></label>
       <label><input type="checkbox" data-doc="conta"> <span>Conta no banco no seu nome</span></label>
       <label><input type="checkbox" data-doc="projeto"> <span>Projeto de venda <small>Só para o PNAE, na chamada pública</small></span></label>
     </div>
@@ -198,7 +197,7 @@
       <button id="btn-calcular" type="button">Calcular</button>
       <div id="status-preco" role="status" aria-live="polite"></div>
       <div id="resultado-preco"></div>
-    </section>    <p class="rodape">Preços: Conab (Prohort). Leis: planalto.gov.br. Assistência técnica por estado: Anater e cartilha do Pronaf (2024).</p>
+    </section>    <p class="rodape">Preços: Conab (Prohort). Leis: planalto.gov.br. Assistência técnica por estado: Anater e cartilha do Pronaf (2024). Nota fiscal: Confaz e portal da Nota Fiscal Fácil.</p>
   </main>
 
   <script src="/cidade.js"></script>
@@ -288,6 +287,21 @@
       TO: ["Ruraltins", "", "(63) 3218-3101", "https://www.to.gov.br/ruraltins", ""],
     };
 
+    // Nota fiscal do produtor rural.
+    // Regra nacional: Ajuste SINIEF 10/2022, alterado pelo 27/2024 (Confaz). Desde 05/01/2026
+    // todo produtor rural usa a nota eletrônica (NF-e) no lugar do talão de papel (modelo 4).
+    // Como emitir de graça: aplicativo Nota Fiscal Fácil (NFF) nos estados com o módulo do
+    // produtor rural liberado (lista oficial do portal da NFF, conferida em 03/12/2026).
+    // Nos 5 estados sem esse módulo, o caminho da própria Sefaz.
+    const NFF = "https://dfe-portal.svrs.rs.gov.br/Nff";
+    const NOTA_ESTADO = {
+      AL: ["Nota fiscal avulsa eletrônica (NFA-e), sem custo, no site da Sefaz-AL.", "https://alagoasdigital.al.gov.br/servico/805"],
+      MS: ["Nota fiscal de produtor eletrônica (NFP-e), sem custo, no e-Fazenda da Sefaz-MS, com a conta gov.br. Precisa estar no Cadastro de Contribuintes da Agropecuária (CAP).", "https://www.ms.gov.br/agropecuaria-e-vida-rural/nota-fiscal-de-produtor-eletronica-nfp-e-emissao56"],
+      PE: ["Nota fiscal avulsa eletrônica (NFA-e) no site da Sefaz-PE, para vendas isentas ou sem imposto.", "https://www.sefaz.pe.gov.br/Servicos/Nota-Fiscal-Avulsa/Paginas/default.aspx"],
+      PI: ["Nota fiscal avulsa eletrônica (NFA-e) no site da Sefaz-PI. Em algumas vendas, a nota só sai depois de pagar o ICMS.", "https://webas.sefaz.pi.gov.br/nfaeweb/"],
+      TO: ["Nota fiscal avulsa pela internet, no site da Sefaz-TO, para vendas dentro do estado de produtos sem imposto. A senha é pedida na agência da Sefaz.", "https://www.to.gov.br/sefaz/noticias/produtor-rural-pessoa-fisica-pode-emitir-nota-fiscal-avulsa-pela-internet/3qdw2r39khz6"],
+    };
+
     function link(texto, href) {
       const a = document.createElement("a");
       a.textContent = texto;
@@ -318,10 +332,24 @@
         h,
         quem,
         paragrafo("Procure o escritório do seu município para ajuda com o CAF, o PAA, o PNAE e a venda. O sindicato rural também ajuda."),
-        contato,
-        paragrafo("Regra de nota fiscal do estado: confira na Secretaria da Fazenda (a confirmar).")
+        contato
       );
-      c.lastChild.className = "a-confirmar";
+      const tituloNota = document.createElement("h3");
+      tituloNota.textContent = "Nota fiscal";
+      tituloNota.style.margin = "16px 0 8px";
+      const comoEmitir = document.createElement("p");
+      if (NOTA_ESTADO[sigla]) {
+        const [texto, href] = NOTA_ESTADO[sigla];
+        comoEmitir.append("Como emitir: " + texto + " ", link("Ver na Sefaz", href), ".");
+      } else {
+        comoEmitir.append("Como emitir de graça: aplicativo Nota Fiscal Fácil (NFF), no celular. ", link("Saiba mais", NFF), ".");
+      }
+      c.append(
+        tituloNota,
+        paragrafo("Desde 5 de janeiro de 2026, o produtor rural usa a nota fiscal eletrônica. O talão de papel não vale mais. Para emitir, faça a inscrição estadual de produtor rural na Secretaria da Fazenda (Sefaz)."),
+        comoEmitir,
+        paragrafo("Confira na Sefaz quais vendas cada forma aceita. O técnico ou o sindicato rural ajudam no começo.")
+      );
       ajudaEstado.replaceChildren(c);
     }
 

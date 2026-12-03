@@ -26,8 +26,8 @@ GUIA_VENDA = {
     },
     "documento_principal": "CAF (Cadastro Nacional da Agricultura Familiar), que substituiu a DAP.",
     "onde_conseguir": "Emater ou sindicato rural do seu município.",
-    "regras_por_estado": "Cada estado tem um órgão público de assistência técnica (Emater ou parecido). A tela Vender mostra o nome, o telefone e o site do órgão do seu estado. Regras de nota fiscal: confira na Secretaria da Fazenda do estado.",
-    "a_confirmar": "Teto anual do PNAE por CAF, regra de nota fiscal por estado e regra do Selo Arte ainda não foram confirmados.",
+    "regras_por_estado": "Cada estado tem um órgão público de assistência técnica (Emater ou parecido). A tela Vender mostra o nome, o telefone e o site do órgão do seu estado. Nota fiscal: desde 05/01/2026 todo produtor rural usa a nota fiscal eletrônica (NF-e); o talão de papel (modelo 4) não vale mais (Ajuste SINIEF 10/2022, alterado pelo 27/2024). Para emitir, precisa da inscrição estadual de produtor rural na Secretaria da Fazenda (Sefaz). Na maioria dos estados dá para emitir de graça pelo aplicativo Nota Fiscal Fácil (NFF); em AL, MS, PE, PI e TO, pelo site da Sefaz. A tela Vender mostra o caminho de cada estado.",
+    "a_confirmar": "Teto anual do PNAE por CAF e regra do Selo Arte ainda não foram confirmados.",
 }
 
 
