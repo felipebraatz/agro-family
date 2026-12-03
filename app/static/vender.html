@@ -254,38 +254,38 @@
       return p;
     }
 
-    // Órgão público de assistência técnica (Ater) de cada estado.
-    // Fontes: lista de entidades credenciadas da Anater e cartilha "Como acessar
-    // Crédito Rural pelo Pronaf" (Conexsus, out/2024). Sites conferidos em 03/12/2026.
-    // RR e TO só aparecem na cartilha.
+    // Órgão público de assistência técnica (Ater) de cada estado: [sigla, nome, telefone, site, e-mail].
+    // Fontes: lista de entidades credenciadas da Anater e cartilha "Como acessar Crédito Rural
+    // pelo Pronaf" (Conexsus, out/2024). Telefones e e-mails conferidos nos sites oficiais em
+    // 03/12/2026; onde o site não traz telefone, mostramos só o e-mail oficial.
     const ATER = {
-      AC: ["Emater-AC", "", "(68) 3226-5400", "https://emater.ac.gov.br"],
-      AL: ["Emater-AL", "Instituto de Inovação para o Desenvolvimento Rural Sustentável", "(82) 3315-7077", "https://emater.al.gov.br"],
-      AP: ["Rurap", "Instituto de Desenvolvimento Rural do Amapá", "(96) 3212-9527", "https://rurap.portal.ap.gov.br"],
-      AM: ["Idam", "Instituto de Desenvolvimento Agropecuário e Florestal Sustentável do Estado do Amazonas", "(92) 3614-8156", "https://www.idam.am.gov.br"],
-      BA: ["Bahiater", "Superintendência Baiana de Assistência Técnica e Extensão Rural", "(71) 3116-9903", "https://www.ba.gov.br/sdr/bahiater"],
-      CE: ["Ematerce", "Empresa de Assistência Técnica e Extensão Rural do Ceará", "(85) 3101-2416", "https://www.ce.gov.br/ematerce"],
-      DF: ["Emater-DF", "Empresa de Assistência Técnica e Extensão Rural do Distrito Federal", "(61) 3311-9330", "https://emater.df.gov.br"],
-      ES: ["Incaper", "Instituto Capixaba de Pesquisa, Assistência Técnica e Extensão Rural", "(27) 3636-9800", "https://incaper.es.gov.br"],
-      GO: ["Emater-GO", "Agência Goiana de Assistência Técnica, Extensão Rural e Pesquisa Agropecuária", "(62) 3201-2300", "https://goias.gov.br/emater"],
-      MA: ["Agerp", "Agência Estadual de Pesquisa Agropecuária e Extensão Rural do Maranhão", "(98) 3249-9878", "https://www.agerp.ma.gov.br"],
-      MT: ["Empaer", "Empresa Mato-grossense de Pesquisa, Assistência e Extensão Rural", "(65) 3613-6252", "https://www.empaer.mt.gov.br"],
-      MS: ["Agraer", "Agência de Desenvolvimento Agrário e Extensão Rural", "(67) 3318-5100", "https://www.agraer.ms.gov.br"],
-      MG: ["Emater-MG", "Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais", "(31) 3349-8001", "https://www.emater.mg.gov.br"],
-      PA: ["Emater-PA", "Empresa de Assistência Técnica e Extensão Rural do Estado do Pará", "(91) 3299-3400", "https://emater.pa.gov.br"],
-      PB: ["Empaer", "Empresa Paraibana de Pesquisa, Extensão Rural e Regularização Fundiária", "(83) 3218-8101", "https://empaer.pb.gov.br"],
-      PR: ["IDR-Paraná", "", "(41) 3250-2100", "https://www.idrparana.pr.gov.br"],
-      PE: ["IPA", "Instituto Agronômico de Pernambuco", "(81) 3184-7200", "https://site.ipa.br"],
-      PI: ["Emater-PI", "Instituto de Assistência Técnica e Extensão Rural do Estado do Piauí", "(86) 3216-3858", "https://emater.pi.gov.br"],
-      RJ: ["Emater-Rio", "Empresa de Assistência Técnica e Extensão Rural do Estado do Rio de Janeiro", "(21) 3601-6717", "https://www.rj.gov.br/emater"],
-      RN: ["Emater-RN", "Instituto de Assistência Técnica e Extensão Rural do Rio Grande do Norte", "(84) 3232-2220", "https://www.emater.rn.gov.br"],
-      RS: ["Emater/RS", "Associação Riograndense de Empreendimentos de Assistência Técnica e Extensão Rural", "(51) 2125-3000", "https://www.emater.tche.br"],
-      RO: ["Emater-RO", "Entidade Autárquica de Assistência Técnica e Extensão Rural do Estado de Rondônia", "(69) 3211-3720", "https://rondonia.ro.gov.br/emater"],
-      RR: ["Seadi", "", "(95) 98402-1209", "https://seadi.rr.gov.br"],
-      SC: ["Epagri", "Empresa de Pesquisa Agropecuária e Extensão Rural de Santa Catarina", "(48) 3665-5000", "https://www.epagri.sc.gov.br"],
-      SP: ["CATI", "Coordenadoria de Assistência Técnica Integral", "(19) 3743-3700", "https://cati.agricultura.sp.gov.br"],
-      SE: ["Emdagro", "Empresa de Desenvolvimento Agropecuário de Sergipe", "(79) 3234-2601", "https://emdagro.se.gov.br"],
-      TO: ["Ruraltins", "", "(63) 3218-3101", "https://www.to.gov.br/ruraltins"],
+      AC: ["Emater-AC", "", "", "https://emater.ac.gov.br", ""],
+      AL: ["Emater-AL", "Instituto de Inovação para o Desenvolvimento Rural Sustentável", "(82) 3315-7077", "https://emater.al.gov.br", ""],
+      AP: ["Rurap", "Instituto de Desenvolvimento Rural do Amapá", "", "https://rurap.portal.ap.gov.br", "rurap@rurap.ap.gov.br"],
+      AM: ["Idam", "Instituto de Desenvolvimento Agropecuário e Florestal Sustentável do Estado do Amazonas", "(92) 98452-9911", "https://www.idam.am.gov.br", ""],
+      BA: ["Bahiater", "Superintendência Baiana de Assistência Técnica e Extensão Rural", "(71) 3116-9903", "https://www.ba.gov.br/sdr/bahiater", ""],
+      CE: ["Ematerce", "Empresa de Assistência Técnica e Extensão Rural do Ceará", "(85) 3101-2416", "https://www.ce.gov.br/ematerce", ""],
+      DF: ["Emater-DF", "Empresa de Assistência Técnica e Extensão Rural do Distrito Federal", "(61) 3311-9330", "https://emater.df.gov.br", ""],
+      ES: ["Incaper", "Instituto Capixaba de Pesquisa, Assistência Técnica e Extensão Rural", "(27) 3940-0210", "https://incaper.es.gov.br", ""],
+      GO: ["Emater-GO", "Agência Goiana de Assistência Técnica, Extensão Rural e Pesquisa Agropecuária", "(62) 98152-2322", "https://goias.gov.br/emater", ""],
+      MA: ["Agerp", "Agência Estadual de Pesquisa Agropecuária e Extensão Rural do Maranhão", "", "https://www.agerp.ma.gov.br", "agerp@agerp.ma.gov.br"],
+      MT: ["Empaer", "Empresa Mato-grossense de Pesquisa, Assistência e Extensão Rural", "(65) 3613-6252", "https://www.empaer.mt.gov.br", ""],
+      MS: ["Agraer", "Agência de Desenvolvimento Agrário e Extensão Rural", "(67) 3318-5100", "https://www.agraer.ms.gov.br", ""],
+      MG: ["Emater-MG", "Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais", "(31) 3349-8001", "https://www.emater.mg.gov.br", ""],
+      PA: ["Emater-PA", "Empresa de Assistência Técnica e Extensão Rural do Estado do Pará", "(91) 3299-3400", "https://emater.pa.gov.br", ""],
+      PB: ["Empaer", "Empresa Paraibana de Pesquisa, Extensão Rural e Regularização Fundiária", "(83) 3218-8101", "https://empaer.pb.gov.br", ""],
+      PR: ["IDR-Paraná", "", "(41) 3250-2100", "https://www.idrparana.pr.gov.br", ""],
+      PE: ["IPA", "Instituto Agronômico de Pernambuco", "(81) 3184-7200", "https://site.ipa.br", ""],
+      PI: ["Sada", "Secretaria de Estado da Assistência Técnica e Defesa Agropecuária (assumiu os serviços da antiga Emater-PI)", "", "https://www.pi.gov.br/orgao/secretaria-de-estado-da-assistencia-tecnica-e-defesa-agropecuaria-sada/", "sada@sada.pi.gov.br"],
+      RJ: ["Emater-Rio", "Empresa de Assistência Técnica e Extensão Rural do Estado do Rio de Janeiro", "(21) 3601-6717", "https://www.rj.gov.br/emater", ""],
+      RN: ["Emater-RN", "Instituto de Assistência Técnica e Extensão Rural do Rio Grande do Norte", "", "https://www.emater.rn.gov.br", "emater@emater.rn.gov.br"],
+      RS: ["Emater/RS", "Associação Riograndense de Empreendimentos de Assistência Técnica e Extensão Rural", "(51) 2125-3000", "https://www.emater.tche.br", ""],
+      RO: ["Emater-RO", "Entidade Autárquica de Assistência Técnica e Extensão Rural do Estado de Rondônia", "(69) 99337-3533", "https://rondonia.ro.gov.br/emater", ""],
+      RR: ["Iater-RR", "Instituto de Assistência Técnica e Extensão Rural de Roraima", "", "https://iater.rr.gov.br", "iatergab@gmail.com"],
+      SC: ["Epagri", "Empresa de Pesquisa Agropecuária e Extensão Rural de Santa Catarina", "(48) 3665-5000", "https://www.epagri.sc.gov.br", ""],
+      SP: ["CATI", "Coordenadoria de Assistência Técnica Integral", "(19) 3743-3701", "https://cati.agricultura.sp.gov.br", ""],
+      SE: ["Emdagro", "Empresa de Desenvolvimento Agropecuário de Sergipe", "(79) 3234-2601", "https://emdagro.se.gov.br", ""],
+      TO: ["Ruraltins", "", "(63) 3218-3101", "https://www.to.gov.br/ruraltins", ""],
     };
 
     function link(texto, href) {
@@ -298,7 +298,7 @@
 
     function mostrarAjuda(sigla) {
       if (!sigla || !ATER[sigla]) { ajudaEstado.replaceChildren(); return; }
-      const [orgao, nome, telefone, site] = ATER[sigla];
+      const [orgao, nome, telefone, site, email] = ATER[sigla];
       const c = document.createElement("div");
       c.className = "cartao confirmado";
       const h = document.createElement("h3");
@@ -309,7 +309,11 @@
       forte.textContent = orgao;
       quem.append(forte, nome ? " (" + nome + ")" : "");
       const contato = document.createElement("p");
-      contato.append("Telefone: ", link(telefone, "tel:+55" + telefone.replace(/\D/g, "")), ". Site: ", link(site.replace(/^https:\/\/(www\.)?/, ""), site));
+      if (telefone) contato.append("Telefone: ", link(telefone, "tel:+55" + telefone.replace(/\D/g, "")), ". ");
+      else if (email) contato.append("E-mail: ", link(email, "mailto:" + email), ". ");
+      let endereco = site.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+      if (endereco.length > 32) endereco = endereco.split("/")[0] + "/…";
+      contato.append("Site: ", link(endereco, site));
       c.append(
         h,
         quem,
