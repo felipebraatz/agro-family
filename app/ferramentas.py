@@ -21,13 +21,20 @@ GUIA_VENDA = {
         "compras_publicas": (
             "A prefeitura e o governo compram da agricultura familiar pelo PAA (Programa de Aquisição de Alimentos) "
             "e pelo PNAE (merenda escolar). Desde 2026, pelo menos 45% do dinheiro federal da merenda escolar deve ser usado "
-            "para comprar da agricultura familiar (Lei 11.947/2009, art. 14, com a redação da Lei 15.226/2025)."
+            "para comprar da agricultura familiar (Lei 11.947/2009, art. 14, com a redação da Lei 15.226/2025). "
+            "No PNAE, cada CAF pode vender até R$ 40 mil por ano para cada prefeitura ou estado que compra, e pelo menos "
+            "50% do valor vendido por família deve estar em notas no nome de uma mulher da família "
+            "(Resolução CD/FNDE nº 4/2026, alterada pela nº 17/2026)."
         ),
     },
     "documento_principal": "CAF (Cadastro Nacional da Agricultura Familiar), que substituiu a DAP.",
     "onde_conseguir": "Emater ou sindicato rural do seu município.",
     "regras_por_estado": "Cada estado tem um órgão público de assistência técnica (Emater ou parecido). A tela Vender mostra o nome, o telefone e o site do órgão do seu estado. Nota fiscal: desde 05/01/2026 todo produtor rural usa a nota fiscal eletrônica (NF-e); o talão de papel (modelo 4) não vale mais (Ajuste SINIEF 10/2022, alterado pelo 27/2024). Para emitir, precisa da inscrição estadual de produtor rural na Secretaria da Fazenda (Sefaz). Na maioria dos estados dá para emitir de graça pelo aplicativo Nota Fiscal Fácil (NFF); em AL, MS, PE, PI e TO, pelo site da Sefaz. A tela Vender mostra o caminho de cada estado.",
-    "a_confirmar": "Teto anual do PNAE por CAF e regra do Selo Arte ainda não foram confirmados.",
+    "selo_arte": (
+        "Queijo, mel, linguiça e outros produtos artesanais de origem animal precisam de registro no serviço de inspeção "
+        "(SIM, SIE ou SIF). Com o Selo Arte ou o Selo Queijo Artesanal, podem ser vendidos em todo o Brasil. O selo é pedido "
+        "ao órgão de agricultura do município, do estado ou ao Ministério da Agricultura (Lei 13.680/2018 e Decreto 11.099/2022)."
+    ),
 }
 
 
