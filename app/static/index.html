@@ -4,26 +4,104 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agro Family</title>
+  <script>
+    // Para onde ir depois de escolher (só caminhos deste app).
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const voltar = params.get("voltar") || "";
+      window.DESTINO = /^\/[a-z]*$/.test(voltar) && voltar !== "/" ? voltar : "/menu";
+      // Cidade já salva: pula direto para o app, a menos que a pessoa queira trocar.
+      if (!params.has("trocar")) {
+        try {
+          const local = JSON.parse(localStorage.getItem("agrofamily.local"));
+          if (local && local.lat !== undefined) location.replace(window.DESTINO);
+        } catch (e) { /* sem cidade salva */ }
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/estilo.css">
   <style>
-    body {
-      margin: 0;
-      font-family: system-ui, sans-serif;
-      font-size: 20px;
-      line-height: 1.5;
-      background: #f6f8f2;
-      color: #1d2b1a;
-    }
-    main { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
-    h1 { font-size: 1.8em; margin: 0 0 8px; }
-    p { margin: 0 0 16px; }
+    h1 { font-size: 1.9em; margin-top: 0; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Agro Family</h1>
-    <p>Informacao de grande produtor, de graca, no bolso do agricultor familiar.</p>
-    <p>Em construcao. As telas de solo, clima, chatbot e venda entram aqui.</p>
-    <p><a href="/clima">Ver o clima dos proximos 7 dias</a></p>
+    <div class="marca">
+      <span class="marca-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg>
+      </span>
+      <span class="marca-nome">Agro Family</span>
+    </div>
+
+    <h1>Onde fica a sua roça?</h1>
+    <p class="lead">Escolha a cidade uma vez. O clima, o solo e o assistente vão usar essa cidade.</p>
+
+    <section class="painel" aria-label="Escolher a cidade">
+      <label for="cidade">Digite e escolha a cidade</label>
+      <input id="cidade" type="text" placeholder="Ex.: Cuiabá" autocomplete="off">
+      <button id="btn-cidade" type="button">Continuar</button>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
   </main>
+
+  <script src="/cidade.js"></script>
+  <script>
+    const SEM_CONEXAO = "Sem conexão com a internet. Verifique o sinal e tente de novo.";
+    const campoCidade = document.getElementById("cidade");
+    const statusEl = document.getElementById("status");
+    const botoes = [document.getElementById("btn-cidade")];
+    let buscando = false;
+
+    function seguir() { location.href = window.DESTINO; }
+
+    const campo = CampoCidade.montar(campoCidade, { aoEscolher: seguir });
+
+    function mostrarStatus(texto, erro) {
+      statusEl.textContent = texto;
+      statusEl.classList.toggle("erro", Boolean(erro));
+    }
+
+    function travar(travado) {
+      buscando = travado;
+      botoes.forEach((b) => { b.disabled = travado; });
+    }
+
+    // Botão Continuar: usa a cidade escolhida na lista ou procura pelo nome digitado.
+    async function buscarPelaCidade() {
+      if (buscando) return;
+      if (campo.escolhido()) { seguir(); return; }
+      const nome = campoCidade.value.trim();
+      if (nome.length < 2) {
+        mostrarStatus("Digite o nome da cidade com pelo menos 2 letras.", true);
+        return;
+      }
+      travar(true);
+      mostrarStatus("Procurando a cidade...");
+      try {
+        let resposta;
+        try { resposta = await fetch("/api/localizar?nome=" + encodeURIComponent(nome)); }
+        catch (e) { throw new Error(SEM_CONEXAO); }
+        let cidade = null;
+        try { cidade = await resposta.json(); } catch (e) { cidade = null; }
+        if (!resposta.ok) {
+          const detalhe = cidade && typeof cidade.detail === "string" ? cidade.detail : null;
+          throw new Error(detalhe || "Não deu para achar a cidade agora. Tente de novo.");
+        }
+        CampoCidade.salvarLocal({
+          nome: cidade.estado ? cidade.nome + " - " + cidade.estado : cidade.nome,
+          cidade: cidade.nome, estado: cidade.estado, uf: cidade.uf,
+          lat: cidade.latitude, lon: cidade.longitude,
+        });
+        seguir();
+      } catch (erro) {
+        mostrarStatus(erro.message, true);
+        travar(false);
+      }
+    }
+
+    document.getElementById("btn-cidade").addEventListener("click", buscarPelaCidade);
+    campoCidade.addEventListener("keydown", (e) => { if (e.key === "Enter") buscarPelaCidade(); });
+  </script>
 </body>
 </html>

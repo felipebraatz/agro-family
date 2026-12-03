@@ -1,0 +1,15 @@
+# EXEMPLO - valores inventados so para testar o app. NAO sao precos reais da Conab.
+# Substitua por uma planilha do Prohort (Conab) baixada em dados/brutos/.
+data;ceasa;produto;unidade;preco
+2026-11-30;Ceasa Cuiabá;Tomate;kg;5,20
+2026-11-30;Ceasa Cuiabá;Tomate;kg;5,20
+2026-11-30;CEAGESP São Paulo;  TOMATE ;kg;4,80
+2026-11-30;Ceasa Cuiabá;Alface;kg;6,10
+2026-11-30;CEAGESP São Paulo;Alface;kg;
+2026-11-30;Ceasa Cuiabá;Mandioca;kg;2,90
+2026-11-30;CEAGESP São Paulo;Mandioca;kg;3,10
+2026-11-30;Ceasa Cuiabá;Banana Prata;kg;4,40
+2026-11-30;CEAGESP São Paulo;banana prata;kg;4,00
+;;;;
+2026-11-30;Ceasa Cuiabá;Abóbora;kg;abc
+2026-11-23;Ceasa Cuiabá;Tomate;kg;6,00

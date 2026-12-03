@@ -10,7 +10,10 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
+from app.chatbot import router as chat_router
 from app.clima import router as clima_router
+from app.precos import router as precos_router
+from app.solo import router as solo_router
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -21,18 +24,51 @@ app = FastAPI(
     version="0.1.0",
 )
 app.include_router(clima_router)
+app.include_router(precos_router)
+app.include_router(solo_router)
+app.include_router(chat_router)
 
 
 @app.get("/", include_in_schema=False)
 def pagina_inicial() -> FileResponse:
-    """Entrega a pagina inicial mobile first."""
+    """Tela de boas-vindas: a pessoa escolhe a cidade uma vez so."""
     return FileResponse(STATIC_DIR / "index.html")
 
 
-@app.get("/clima", include_in_schema=False)
-def pagina_clima() -> FileResponse:
-    """Tela de previsao do tempo dos proximos 7 dias."""
-    return FileResponse(STATIC_DIR / "clima.html")
+@app.get("/menu", include_in_schema=False)
+def pagina_menu() -> FileResponse:
+    """Menu com as telas do app."""
+    return FileResponse(STATIC_DIR / "menu.html")
+
+
+@app.get("/estilo.css", include_in_schema=False)
+def estilo() -> FileResponse:
+    """CSS compartilhado pelas telas."""
+    return FileResponse(STATIC_DIR / "estilo.css", media_type="text/css")
+
+
+@app.get("/cidade.js", include_in_schema=False)
+def script_cidade() -> FileResponse:
+    """Campo de cidade com sugestões, usado pelas telas."""
+    return FileResponse(STATIC_DIR / "cidade.js", media_type="text/javascript")
+
+
+@app.get("/tempo-e-solo", include_in_schema=False)
+def pagina_tempo_e_solo() -> FileResponse:
+    """Tela que junta a previsão da semana e o solo da região."""
+    return FileResponse(STATIC_DIR / "tempo-e-solo.html")
+
+
+@app.get("/chat", include_in_schema=False)
+def pagina_chat() -> FileResponse:
+    """Tela do chat com o assistente."""
+    return FileResponse(STATIC_DIR / "chat.html")
+
+
+@app.get("/vender", include_in_schema=False)
+def pagina_vender() -> FileResponse:
+    """Tela de comercialização: canais de venda, documentos e calculadora."""
+    return FileResponse(STATIC_DIR / "vender.html")
 
 
 @app.get("/health", summary="Verifica se o app esta no ar")

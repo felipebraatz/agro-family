@@ -1,0 +1,95 @@
+"""Ferramentas do chatbot: buscam dados do próprio app e devolvem um dicionário pequeno.
+
+O chatbot só pode responder com o que estas funções devolvem.
+"""
+
+import re
+
+from app.alertas import LIMITE_CHUVA_MM, LIMITE_GEADA_C, LIMITE_RAJADA_KMH, gerar_alertas
+from app.clima import buscar_previsao
+from app.precos import PrecosIndisponiveis, calcular_valor, listar_produtos
+from app.solo import buscar_solo
+from scripts.limpar_precos import padronizar
+
+# Guia de venda: só fatos com fonte oficial (mesmo conteúdo da tela /vender).
+GUIA_VENDA = {
+    "canais": {
+        "feira": "Venda direta ao consumidor na feira da cidade. Converse com a prefeitura sobre o espaço.",
+        "venda_direta": "Venda na porta da propriedade, por encomenda ou entrega. O dinheiro fica todo com o produtor.",
+        "cooperativa": "Juntar a produção com outros produtores para vender mais e negociar melhor preço.",
+        "compras_publicas": (
+            "A prefeitura e o governo compram da agricultura familiar pelo PAA (Programa de Aquisição de Alimentos) "
+            "e pelo PNAE (merenda escolar). Desde 2026, pelo menos 45% do dinheiro federal da merenda escolar deve ser usado "
+            "para comprar da agricultura familiar (Lei 11.947/2009, art. 14, com a redação da Lei 15.226/2025)."
+        ),
+    },
+    "documento_principal": "CAF (Cadastro Nacional da Agricultura Familiar), que substituiu a DAP.",
+    "onde_conseguir": "Emater ou sindicato rural do seu município.",
+    "regras_por_estado": "Ajuda por estado confirmada só para MT. Nos outros estados, confira as regras com a Emater ou o sindicato rural.",
+    "a_confirmar": "Teto anual do PNAE por CAF, regra de nota fiscal por estado e regra do Selo Arte ainda não foram confirmados.",
+}
+
+
+def ferramenta_clima(lat: float, lon: float) -> dict:
+    previsao = buscar_previsao(lat, lon)
+    dias = [
+        {chave: dia.get(chave) for chave in ("data", "temperatura_maxima", "temperatura_minima", "chuva_mm", "rajada_kmh") if chave in dia}
+        for dia in previsao["dias"]
+    ]
+    alertas = [{"data": a["data"], "tipo": a["tipo"]} for a in gerar_alertas(previsao)]
+    return {
+        "dias": dias,
+        "alertas": alertas,
+        "riscos": _resumo_riscos(alertas),
+        "fonte": "Open-Meteo, previsão de 7 dias",
+    }
+
+
+# Sem esta frase explícita, o chat não pode concluir "não vai gear" a partir da ausência de alerta.
+_RISCOS = (
+    ("geada", "geada", f"nenhuma mínima abaixo de {LIMITE_GEADA_C:g} °C"),
+    ("chuva_forte", "chuva forte", f"nenhum dia com mais de {LIMITE_CHUVA_MM:g} mm de chuva"),
+    ("vento_forte", "vento forte", f"nenhuma rajada acima de {LIMITE_RAJADA_KMH:g} km/h"),
+)
+
+
+def _resumo_riscos(alertas: list[dict]) -> dict:
+    resumo = {}
+    for tipo, nome, criterio in _RISCOS:
+        datas = [a["data"] for a in alertas if a["tipo"] == tipo]
+        if datas:
+            resumo[tipo] = f"Risco de {nome} nos dias: {', '.join(datas)}."
+        else:
+            resumo[tipo] = f"Sem risco de {nome} nos próximos 7 dias ({criterio})."
+    return resumo
+
+
+def ferramenta_solo(lat: float, lon: float) -> dict:
+    solo = buscar_solo(lat, lon)
+    return {"valores": solo["valores"], "frases": solo["frases"], "fonte": solo["fonte"], "observacao": "estimativa regional, não é análise do terreno"}
+
+
+def ferramenta_preco(produto: str) -> dict:
+    preco = calcular_valor(produto, 1, "kg")
+    return {
+        "produto": preco["produto"],
+        "preco_medio_kg_atacado": preco["preco_medio_kg"],
+        "data": preco["data"],
+        "ceasas": preco["ceasas"],
+        "observacao": "preço de atacado na Ceasa; não é o que o produtor recebe",
+    }
+
+
+def produtos_na_pergunta(texto: str) -> list[str]:
+    """Acha, na pergunta, os produtos que têm preço. Ex.: 'meu tomate' -> ['tomate']."""
+    try:
+        produtos = listar_produtos()
+    except PrecosIndisponiveis:
+        return []
+    pergunta = " " + " ".join(re.sub(r"[^a-z0-9 ]", " ", padronizar(texto)).split()) + " "
+    achados = []
+    for p in produtos:
+        posicoes = [pergunta.find(f" {p}{fim} ") for fim in ("", "s") if f" {p}{fim} " in pergunta]
+        if posicoes:
+            achados.append((min(posicoes), p))
+    return [p for _, p in sorted(achados)]  # na ordem em que aparecem na pergunta

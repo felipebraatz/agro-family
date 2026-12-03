@@ -9,3 +9,6 @@ venv/
 
 # Testes e cache
 .pytest_cache/
+
+# Cache de respostas do SoilGrids (regenerado sozinho)
+dados/cache_solo/

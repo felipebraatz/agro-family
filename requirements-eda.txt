@@ -1,0 +1,5 @@
+# Só para a EDA (notebooks/eda_clima.ipynb). O app não precisa destes pacotes.
+-r requirements.txt
+pandas>=2.2
+matplotlib>=3.8
+jupyter>=1.0
