@@ -22,9 +22,10 @@ GUIA_VENDA = {
             "A prefeitura e o governo compram da agricultura familiar pelo PAA (Programa de Aquisição de Alimentos) "
             "e pelo PNAE (merenda escolar). Desde 2026, pelo menos 45% do dinheiro federal da merenda escolar deve ser usado "
             "para comprar da agricultura familiar (Lei 11.947/2009, art. 14, com a redação da Lei 15.226/2025). "
-            "No PNAE, cada CAF pode vender até R$ 40 mil por ano para cada prefeitura ou estado que compra, e pelo menos "
-            "50% do valor vendido por família deve estar em notas no nome de uma mulher da família "
-            "(Resolução CD/FNDE nº 4/2026, alterada pela nº 17/2026)."
+            "No PNAE, cada agricultor familiar, identificado pelo CAF, pode vender até R$ 40 mil por ano para cada "
+            "prefeitura ou estado que compra, e pelo menos 50% do valor vendido por família deve estar em notas no nome "
+            "de uma mulher da família que conste no CAF, com o CPF dela (Resolução CD/FNDE nº 4/2026, com a redação da "
+            "nº 17/2026, art. 29, § 3º, e art. 38)."
         ),
     },
     "documento_principal": "CAF (Cadastro Nacional da Agricultura Familiar), que substituiu a DAP.",

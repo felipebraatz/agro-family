@@ -210,7 +210,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
   font-weight: 800;
 }
 
-.rodape { font-size: 15px; color: var(--texto-suave); margin-top: 16px; }
 
 /* ---------- Campo de cidade com sugestões ---------- */
 .combo { position: relative; }
@@ -331,4 +330,7 @@ button.cidade-atual span { white-space: nowrap; overflow: hidden; text-overflow:
 .janela { max-height: 80vh; overflow: hidden; }
 .janela[open] { display: flex; flex-direction: column; }
 .janela h2 { flex: none; }
-.janela-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.janela-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.janela-corpo::-webkit-scrollbar { display: none; }
+.janela-corpo h3 { color: var(--verde); margin: 20px 0 8px; }
+.janela-corpo h3:first-child { margin-top: 0; }

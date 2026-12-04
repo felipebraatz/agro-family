@@ -69,14 +69,11 @@
     .checklist small { display: block; font-size: 16px; font-weight: 400; color: var(--texto-suave); }
     #contagem { margin-top: 12px; font-weight: 600; color: var(--texto-suave); }
 
-    .confirmado { border-color: var(--verde); }
-    .confirmado h3 { color: var(--verde); }
-    .confirmado p:last-child, #resultado-preco p:last-child { margin-bottom: 0; }
+    #resultado-preco p:last-child { margin-bottom: 0; }
     #calculadora .aviso { margin: 0 0 20px; }
     .a-confirmar { font-style: italic; color: var(--texto-suave); }
     #status-preco { min-height: 1.5em; font-weight: 600; margin: 12px 0; }
     #status-preco.erro { color: var(--erro); }
-    #ajuda-estado .aviso { margin-top: 0; }
   </style>
 </head>
 <body>
@@ -154,13 +151,13 @@
           <dt>O que precisa</dt>
           <dd>CAF (Cadastro Nacional da Agricultura Familiar), que substituiu a DAP.
             No PNAE, você entrega um projeto de venda quando a prefeitura ou o estado abre a chamada pública.</dd>
-          <dd>Limite no PNAE: até R$ 40 mil por ano para cada CAF, em cada prefeitura ou estado que compra. Pelo menos metade do valor vendido por família deve estar em notas no nome de uma mulher da família.</dd>
+          <dd>Limite no PNAE: cada agricultor familiar, identificado pelo CAF, pode vender até R$ 40 mil por ano para cada prefeitura ou estado que compra. Pelo menos metade do valor vendido por família deve estar em notas no nome de uma mulher da família que conste no CAF, com o CPF dela.</dd>
           <dt>Onde consegue</dt>
           <dd>O CAF é feito na Emater ou no sindicato rural. As chamadas públicas saem na prefeitura.</dd>
           <dt>Fonte</dt>
           <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11947.htm" target="_blank" rel="noopener">Lei 11.947/2009, art. 14 (PNAE)</a></dd>
           <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15226.htm" target="_blank" rel="noopener">Lei 15.226/2025 (mínimo de 45% da agricultura familiar)</a></dd>
-          <dd><a href="https://www.gov.br/mda/pt-br/noticias/2026/10/nova-resolucao-do-pnae-traz-novas-regras-para-fortalecer-a-agricultura-familiar-e-amplia-oportunidades-de-comercializacao" target="_blank" rel="noopener">Resoluções CD/FNDE nº 4/2026 e nº 17/2026 (limite de R$ 40 mil e notas no nome da mulher)</a></dd>
+          <dd><a href="https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2026/resolucao-cd_fnde-no-4-de-26-de-fevereiro-de-2026.pdf/view" target="_blank" rel="noopener">Resolução CD/FNDE nº 4/2026</a>, com a redação da <a href="https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2026/sei-processo-23034-029759_2026-20.pdf/@@display-file/file" target="_blank" rel="noopener">nº 17/2026</a>: art. 29, § 3º (notas no nome da mulher) e art. 38 (limite de R$ 40 mil)</dd>
           <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14628.htm" target="_blank" rel="noopener">Lei 14.628/2023 (PAA)</a></dd>
           <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11326.htm" target="_blank" rel="noopener">Lei 11.326/2006 (quem é agricultor familiar)</a></dd>
         </dl>
@@ -200,7 +197,7 @@
       <button id="btn-calcular" type="button">Calcular</button>
       <div id="status-preco" role="status" aria-live="polite"></div>
       <div id="resultado-preco"></div>
-    </section>    <p class="rodape">Preços: Conab (Prohort). Leis: planalto.gov.br. Assistência técnica por estado: Anater e cartilha do Pronaf (2024). Nota fiscal: Confaz e portal da Nota Fiscal Fácil.</p>
+    </section>
   </main>
 
   <script src="/cidade.js"></script>
@@ -313,14 +310,11 @@
       return a;
     }
 
-    function mostrarAjuda(sigla) {
-      if (!sigla || !ATER[sigla]) { ajudaEstado.replaceChildren(); return; }
+    // Conteúdo das regras do estado (aberto numa janela pelo botão).
+    function regrasDoEstado(sigla) {
       const [orgao, nome, telefone, site, email] = ATER[sigla];
-      const c = document.createElement("div");
-      c.className = "cartao confirmado";
-      const h = document.createElement("h3");
-      h.textContent = ESTADOS[sigla] + ": assistência técnica pública";
-      h.style.margin = "0 0 8px";
+      const tituloAter = document.createElement("h3");
+      tituloAter.textContent = "Assistência técnica pública";
       const quem = document.createElement("p");
       const forte = document.createElement("strong");
       forte.textContent = orgao;
@@ -331,15 +325,8 @@
       let endereco = site.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
       if (endereco.length > 32) endereco = endereco.split("/")[0] + "/…";
       contato.append("Site: ", link(endereco, site));
-      c.append(
-        h,
-        quem,
-        paragrafo("Procure o escritório do seu município para ajuda com o CAF, o PAA, o PNAE e a venda. O sindicato rural também ajuda."),
-        contato
-      );
       const tituloNota = document.createElement("h3");
       tituloNota.textContent = "Nota fiscal";
-      tituloNota.style.margin = "16px 0 8px";
       const comoEmitir = document.createElement("p");
       if (NOTA_ESTADO[sigla]) {
         const [texto, href] = NOTA_ESTADO[sigla];
@@ -347,13 +334,27 @@
       } else {
         comoEmitir.append("Como emitir de graça: aplicativo Nota Fiscal Fácil (NFF), no celular. ", link("Saiba mais", NFF), ".");
       }
-      c.append(
+      return [
+        tituloAter,
+        quem,
+        paragrafo("Procure o escritório do seu município para ajuda com o CAF, o PAA, o PNAE e a venda. O sindicato rural também ajuda."),
+        contato,
         tituloNota,
         paragrafo("Desde 5 de janeiro de 2026, o produtor rural usa a nota fiscal eletrônica. O talão de papel não vale mais. Para emitir, faça a inscrição estadual de produtor rural na Secretaria da Fazenda (Sefaz)."),
         comoEmitir,
-        paragrafo("Confira na Sefaz quais vendas cada forma aceita. O técnico ou o sindicato rural ajudam no começo.")
-      );
-      ajudaEstado.replaceChildren(c);
+        paragrafo("Confira na Sefaz quais vendas cada forma aceita. O técnico ou o sindicato rural ajudam no começo."),
+      ];
+    }
+
+    function mostrarAjuda(sigla) {
+      if (!sigla || !ATER[sigla]) { ajudaEstado.replaceChildren(); return; }
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "secundario";
+      botao.setAttribute("aria-haspopup", "dialog");
+      botao.textContent = "Ver as regras do estado";
+      botao.addEventListener("click", () => abrirJanela(ESTADOS[sigla], regrasDoEstado(sigla)));
+      ajudaEstado.replaceChildren(botao);
     }
 
     seletorEstado.addEventListener("change", () => {
@@ -384,13 +385,16 @@
     janelaCanal.querySelector(".janela-fechar").addEventListener("click", () => janelaCanal.close());
     // Toque fora da janela fecha.
     janelaCanal.addEventListener("click", (e) => { if (e.target === janelaCanal) janelaCanal.close(); });
+    function abrirJanela(titulo, nos) {
+      janelaCanal.querySelector("h2").textContent = titulo;
+      janelaCanal.querySelector(".janela-corpo").replaceChildren(...nos);
+      janelaCanal.showModal();
+      janelaCanal.querySelector(".janela-corpo").scrollTop = 0;
+    }
     document.querySelectorAll("button.canal").forEach((botao) => {
       botao.addEventListener("click", () => {
         const conteudo = document.getElementById("canal-" + botao.dataset.canal);
-        janelaCanal.querySelector("h2").textContent = conteudo.dataset.titulo;
-        janelaCanal.querySelector(".janela-corpo").replaceChildren(...[...conteudo.children].map((n) => n.cloneNode(true)));
-        janelaCanal.showModal();
-        janelaCanal.querySelector(".janela-corpo").scrollTop = 0;
+        abrirJanela(conteudo.dataset.titulo, [...conteudo.children].map((n) => n.cloneNode(true)));
       });
     });
 
