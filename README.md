@@ -65,3 +65,4 @@ Antes de criar ou mudar uma tela, leia o [padrão de interface](docs/PADRAO-DE-I
 ## Chaves e segredos
 
 As chaves do Gemini e do Telegram ficam no arquivo `.env`, que nunca vai para o repositório (está no `.gitignore`).
+Para começar, copie `.env.example` para `.env` e preencha a `GEMINI_API_KEY` (crie em https://aistudio.google.com/apikey). Sem ela o chat responde "O chat ainda não está disponível neste momento."

@@ -58,6 +58,17 @@
 
     #formulario { margin-top: 28px; }
     textarea { min-height: 110px; resize: vertical; }
+
+    /* Uso da chave do Gemini no dia: texto + barra (verde, dourado perto do fim, terra no fim). */
+    .uso-chave { margin-top: 24px; font-size: 16px; color: var(--texto-suave); }
+    .uso-chave[hidden] { display: none; }
+    .uso-chave p { margin: 0 0 6px; }
+    .uso-barra { height: 10px; border-radius: 999px; background: var(--borda); overflow: hidden; }
+    .uso-barra span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--verde); transition: width 0.4s ease; }
+    .uso-chave.atencao .uso-barra span { background: var(--ocre); }
+    .uso-chave.fim .uso-barra span { background: var(--terra); }
+    .uso-chave.fim p { color: var(--terra); font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) { .uso-barra span { transition: none; } }
   </style>
 </head>
 <body>
@@ -86,6 +97,11 @@
       <textarea id="pergunta" maxlength="1000" placeholder="Ex.: Vai gear essa semana?" enterkeyhint="send"></textarea>
       <button id="btn-enviar" type="submit">Enviar</button>
     </form>
+
+    <section id="uso-chave" class="uso-chave" aria-label="Uso do chat hoje" hidden>
+      <p id="uso-texto"></p>
+      <div class="uso-barra" aria-hidden="true"><span id="uso-preenchido"></span></div>
+    </section>
   </main>
 
   <script src="/cidade.js"></script>
@@ -99,6 +115,25 @@
     const lerLocal = CampoCidade.lerLocal;
     CampoCidade.exigirLocal();
     CampoCidade.mostrarFaixa(document.getElementById("faixa-cidade"));
+
+    const numero = new Intl.NumberFormat("pt-BR");
+    function mostrarUso(uso) {
+      const caixa = document.getElementById("uso-chave");
+      if (!uso || !uso.chave_configurada) { caixa.hidden = true; return; }
+      const parte = Math.min(uso.usados / uso.limite, 1);
+      const porcento = Math.round(parte * 100);
+      caixa.hidden = false;
+      caixa.classList.toggle("fim", uso.esgotado);
+      caixa.classList.toggle("atencao", !uso.esgotado && parte >= 0.8);
+      document.getElementById("uso-preenchido").style.width = (uso.esgotado ? 100 : porcento) + "%";
+      document.getElementById("uso-texto").textContent = uso.esgotado
+        ? "Limite do chat acabou por hoje. Volta amanhã."
+        : `Uso do chat hoje: ${numero.format(uso.usados)} de ${numero.format(uso.limite)} tokens (${porcento}%)`;
+    }
+    function atualizarUso() {
+      fetch("/api/chat/uso").then((r) => (r.ok ? r.json() : null)).then(mostrarUso).catch(() => {});
+    }
+    atualizarUso();
 
     function adicionar(texto, classe) {
       const div = document.createElement("div");
@@ -147,9 +182,11 @@
           throw new Error(detalhe);
         }
         espera.textContent = dados.resposta;
+        mostrarUso(dados.uso);
       } catch (erro) {
         espera.classList.add("erro");
         espera.textContent = erro instanceof TypeError ? SEM_CONEXAO : erro.message;
+        atualizarUso();
       } finally {
         enviando = false;
         botaoEnviar.disabled = false;
