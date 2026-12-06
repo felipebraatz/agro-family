@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agro Family</title>
+  <script>
+    // Para onde ir depois de escolher (só caminhos deste app).
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const voltar = params.get("voltar") || "";
+      window.DESTINO = /^\/[a-z]*$/.test(voltar) && voltar !== "/" ? voltar : "/menu";
+      // Cidade já salva: pula direto para o app, a menos que a pessoa queira trocar.
+      if (!params.has("trocar")) {
+        try {
+          const local = JSON.parse(localStorage.getItem("agrofamily.local"));
+          if (local && local.lat !== undefined) location.replace(window.DESTINO);
+        } catch (e) { /* sem cidade salva */ }
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    h1 { font-size: 1.9em; margin-top: 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="marca">
+      <span class="marca-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg>
+      </span>
+      <span class="marca-nome">Agro Family</span>
+    </div>
+
+    <h1>Onde fica a sua roça?</h1>
+
+    <section class="painel" aria-label="Escolher a cidade">
+      <label for="cidade">Digite e escolha a cidade</label>
+      <input id="cidade" type="text" placeholder="Ex.: Cuiabá" autocomplete="off">
+      <button id="btn-cidade" type="button">Continuar</button>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </main>
+
+  <script src="/cidade.js"></script>
+  <script>
+    const campoCidade = document.getElementById("cidade");
+    const statusEl = document.getElementById("status");
+
+    function seguir() { location.href = window.DESTINO; }
+
+    const campo = CampoCidade.montar(campoCidade, { aoEscolher: seguir });
+
+    function mostrarStatus(texto, erro) {
+      statusEl.textContent = texto;
+      statusEl.classList.toggle("erro", Boolean(erro));
+    }
+
+    // Botão Continuar: só segue com uma cidade escolhida na lista.
+    function continuar() {
+      if (campo.escolhido()) { seguir(); return; }
+      mostrarStatus("Escolha a cidade na lista que aparece enquanto você digita.", true);
+      campoCidade.focus();
+    }
+
+    // Ao voltar a digitar, some o aviso.
+    campoCidade.addEventListener("input", () => mostrarStatus(""));
+    document.getElementById("btn-cidade").addEventListener("click", continuar);
+    campoCidade.addEventListener("keydown", (e) => { if (e.key === "Enter") continuar(); });
+  </script>
+</body>
+</html>

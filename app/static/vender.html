@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agro Family - Vender</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    ul { padding-left: 24px; margin: 0 0 16px; }
+    /* Títulos e textos de apoio centralizados, como na tela Tempo e solo. */
+    main > h2, main > p, main > label[for="estado"] { text-align: center; }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 48px;
+      margin-bottom: 12px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--texto-suave) 50%),
+                        linear-gradient(135deg, var(--texto-suave) 50%, transparent 50%);
+      background-position: right 24px center, right 17px center;
+      background-size: 7px 7px;
+      background-repeat: no-repeat;
+    }
+    input[type="number"] { margin-bottom: 4px; }
+
+    /* Canais de venda: 4 botões em grade 2x2; cada um abre uma janela. */
+    .canais { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button.canal {
+      margin: 0;
+      min-height: 88px;
+      padding: 10px 10px;
+      border-radius: 16px;
+      border: 1px solid var(--borda);
+      background: var(--superficie);
+      color: var(--texto);
+      font-size: 17px;
+      line-height: 1.25;
+      text-align: center;
+    }
+    @media (hover: hover) { button.canal:hover { border-color: var(--verde); color: var(--verde); } }
+    @media (max-width: 420px) { button.canal { font-size: 16px; min-height: 80px; } }
+    .janela h2 { color: var(--verde); }
+    dt {
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--texto-suave);
+      margin-top: 16px;
+    }
+    dd { margin: 2px 0 6px; }
+
+    .checklist { display: grid; gap: 8px; }
+    .checklist label {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 64px;
+      padding: 10px 16px;
+      margin: 0;
+      font-weight: 600;
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .checklist label:has(input:checked) { border-color: var(--verde); background: var(--verde-suave); }
+    .checklist input { width: 28px; height: 28px; flex: none; margin: 0; accent-color: var(--verde); }
+    .checklist small { display: block; font-size: 16px; font-weight: 400; color: var(--texto-suave); }
+    #contagem { margin-top: 12px; font-weight: 600; color: var(--texto-suave); }
+
+    #resultado-preco p:last-child { margin-bottom: 0; }
+    #calculadora .aviso { margin: 0 0 20px; }
+    .a-confirmar { font-style: italic; color: var(--texto-suave); }
+    #status-preco { min-height: 1.5em; font-weight: 600; margin: 12px 0; }
+    #status-preco.erro { color: var(--erro); }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="marca">
+      <a class="marca-link" href="/menu" aria-label="Agro Family: voltar ao início">
+        <span class="marca-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg></span>
+        <span class="marca-nome">Agro Family</span>
+      </a>
+      <p id="faixa-cidade"></p>
+    </header>
+
+    <!-- ===== Canais de venda ===== -->
+    <h2>Onde vender</h2>
+    <p>Toque em um canal para ver os detalhes.</p>
+
+    <div class="canais">
+      <button type="button" class="canal" data-canal="feira" aria-haspopup="dialog">Feira</button>
+      <button type="button" class="canal" data-canal="venda-direta" aria-haspopup="dialog">Venda direta</button>
+      <button type="button" class="canal" data-canal="cooperativa" aria-haspopup="dialog">Cooperativa</button>
+      <button type="button" class="canal" data-canal="compras-publicas" aria-haspopup="dialog">Compras públicas (PAA e PNAE)</button>
+    </div>
+    <div class="canal-conteudo" id="canal-feira" data-titulo="Feira" hidden>
+        <dl>
+          <dt>O que é</dt>
+          <dd>Você vende direto para o consumidor, na feira da cidade.</dd>
+          <dt>Quem pode</dt>
+          <dd>Quem tem banca autorizada pela prefeitura.</dd>
+          <dt>O que precisa</dt>
+          <dd>Autorização da prefeitura para o espaço. As regras mudam de cidade para cidade.</dd>
+          <dt>Onde consegue</dt>
+          <dd>Na prefeitura (secretaria de agricultura). A Emater ou o sindicato rural ajudam.</dd>
+          <dt>Fonte</dt>
+          <dd>Regras da sua prefeitura.</dd>
+        </dl>
+    </div>
+    <div class="canal-conteudo" id="canal-venda-direta" data-titulo="Venda direta" hidden>
+        <dl>
+          <dt>O que é</dt>
+          <dd>Venda na porta da propriedade, por encomenda ou com entrega. O dinheiro fica todo com você.</dd>
+          <dt>Quem pode</dt>
+          <dd>Qualquer produtor.</dd>
+          <dt>O que precisa</dt>
+          <dd>Nota fiscal eletrônica: desde 5/1/2026, o talão de papel não vale mais. Para emitir, a inscrição estadual de produtor rural. Veja como emitir no seu estado em "Regras do seu estado".</dd>
+          <dd>Queijo, mel, linguiça e outros produtos artesanais de origem animal: precisam de registro no serviço de inspeção (SIM, SIE ou SIF). Com o Selo Arte ou o Selo Queijo Artesanal, podem ser vendidos em todo o Brasil.</dd>
+          <dt>Onde consegue</dt>
+          <dd>Emater ou sindicato rural do seu município. O Selo Arte é pedido ao órgão de agricultura do município, do estado ou ao Ministério da Agricultura.</dd>
+          <dt>Fonte</dt>
+          <dd><a href="https://www.gov.br/agricultura/pt-br/assuntos/producao-animal/selo-arte-selo-queijo-artesanal/faq" target="_blank" rel="noopener">Ministério da Agricultura: perguntas sobre o Selo Arte</a> (Lei 13.680/2018 e Decreto 11.099/2022)</dd>
+          <dd><a href="https://www.confaz.fazenda.gov.br/legislacao/ajustes/2022/ajuste-sinief-10-22" target="_blank" rel="noopener">Ajuste SINIEF 10/2022 (nota eletrônica do produtor rural)</a> e Secretaria da Fazenda do seu estado.</dd>
+        </dl>
+    </div>
+    <div class="canal-conteudo" id="canal-cooperativa" data-titulo="Cooperativa" hidden>
+        <dl>
+          <dt>O que é</dt>
+          <dd>Você junta a sua produção com a de outros produtores. Juntos, vendem mais e negociam melhor preço.</dd>
+          <dt>Quem pode</dt>
+          <dd>Quem entra como sócio (cooperado). Cada cooperativa tem o seu estatuto.</dd>
+          <dt>O que precisa</dt>
+          <dd>Os documentos pedidos pela cooperativa. Para vender ao governo pela cooperativa, os sócios precisam do CAF.</dd>
+          <dt>Onde consegue</dt>
+          <dd>Na própria cooperativa. A Emater ou o sindicato rural indicam cooperativas da região.</dd>
+          <dt>Fonte</dt>
+          <dd><a href="https://www.planalto.gov.br/ccivil_03/leis/l5764.htm" target="_blank" rel="noopener">Lei 5.764/1971 (cooperativas)</a></dd>
+        </dl>
+    </div>
+    <div class="canal-conteudo" id="canal-compras-publicas" data-titulo="Compras públicas (PAA e PNAE)" hidden>
+        <dl>
+          <dt>O que é</dt>
+          <dd><strong>PAA</strong> (Programa de Aquisição de Alimentos): o governo compra a sua produção e doa para quem precisa.</dd>
+          <dd><strong>PNAE</strong> (merenda escolar): as escolas compram da agricultura familiar.
+            Desde 2026, pelo menos 45% do dinheiro federal da merenda deve ir para a agricultura familiar.</dd>
+          <dt>Quem pode</dt>
+          <dd>Agricultor familiar com CAF, sozinho ou por cooperativa ou associação.</dd>
+          <dt>O que precisa</dt>
+          <dd>CAF (Cadastro Nacional da Agricultura Familiar), que substituiu a DAP.
+            No PNAE, você entrega um projeto de venda quando a prefeitura ou o estado abre a chamada pública.</dd>
+          <dd>Limite no PNAE: cada agricultor familiar, identificado pelo CAF, pode vender até R$ 40 mil por ano para cada prefeitura ou estado que compra. Pelo menos metade do valor vendido por família deve estar em notas no nome de uma mulher da família que conste no CAF, com o CPF dela.</dd>
+          <dt>Onde consegue</dt>
+          <dd>O CAF é feito na Emater ou no sindicato rural. As chamadas públicas saem na prefeitura.</dd>
+          <dt>Fonte</dt>
+          <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11947.htm" target="_blank" rel="noopener">Lei 11.947/2009, art. 14 (PNAE)</a></dd>
+          <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15226.htm" target="_blank" rel="noopener">Lei 15.226/2025 (mínimo de 45% da agricultura familiar)</a></dd>
+          <dd><a href="https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2026/resolucao-cd_fnde-no-4-de-26-de-fevereiro-de-2026.pdf/view" target="_blank" rel="noopener">Resolução CD/FNDE nº 4/2026</a>, com a redação da <a href="https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2026/sei-processo-23034-029759_2026-20.pdf/@@display-file/file" target="_blank" rel="noopener">nº 17/2026</a>: art. 29, § 3º (notas no nome da mulher) e art. 38 (limite de R$ 40 mil)</dd>
+          <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14628.htm" target="_blank" rel="noopener">Lei 14.628/2023 (PAA)</a></dd>
+          <dd><a href="https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2006/lei/l11326.htm" target="_blank" rel="noopener">Lei 11.326/2006 (quem é agricultor familiar)</a></dd>
+        </dl>
+    </div>
+
+
+
+
+    <!-- ===== Checklist (fica só no celular) ===== -->
+    <h2>Meus documentos</h2>
+    <p>Marque o que você já tem. Fica guardado só neste celular.</p>
+    <div class="checklist" id="checklist">
+      <label><input type="checkbox" data-doc="cpf"> <span>CPF e documento com foto</span></label>
+      <label><input type="checkbox" data-doc="endereco"> <span>Comprovante de endereço da propriedade</span></label>
+      <label><input type="checkbox" data-doc="caf"> <span>CAF <small>Para vender ao governo (PAA e PNAE)</small></span></label>
+      <label><input type="checkbox" data-doc="inscricao"> <span>Inscrição de produtor rural <small>Para emitir a nota fiscal eletrônica, na Sefaz</small></span></label>
+      <label><input type="checkbox" data-doc="conta"> <span>Conta no banco no seu nome</span></label>
+      <label><input type="checkbox" data-doc="projeto"> <span>Projeto de venda <small>Só para o PNAE, na chamada pública</small></span></label>
+    </div>
+    <p id="contagem" aria-live="polite"></p>
+
+    <!-- ===== Ajuda por estado ===== -->
+    <h2>Regras do seu estado</h2>
+    <label for="estado">Escolha o seu estado</label>
+    <select id="estado">
+      <option value="">Escolha...</option>
+    </select>
+    <div id="ajuda-estado" aria-live="polite"></div>
+
+    <!-- ===== Calculadora (só aparece se /api/precos responder) ===== -->
+    <h2 id="titulo-calc" class="calc-titulo" hidden>Quanto vale a minha produção?</h2>
+    <section id="calculadora" class="painel" hidden aria-labelledby="titulo-calc">
+      <label for="produto">Produto</label>
+      <select id="produto"></select>
+      <label for="quantidade">Quantidade em quilos (kg)</label>
+      <input id="quantidade" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="Ex.: 100">
+      <button id="btn-calcular" type="button">Calcular</button>
+      <div id="status-preco" role="status" aria-live="polite"></div>
+      <div id="resultado-preco"></div>
+    </section>
+  </main>
+
+  <script src="/cidade.js"></script>
+  <script>
+    // ---------- Checklist no localStorage ----------
+    const CHAVE_CHECKLIST = "agrofamily.documentos";
+    const caixas = Array.from(document.querySelectorAll("#checklist input"));
+    const contagem = document.getElementById("contagem");
+
+    function lerJson(chave) {
+      try { return JSON.parse(localStorage.getItem(chave)) || {}; } catch (e) { return {}; }
+    }
+
+    function atualizarContagem() {
+      const feitos = caixas.filter((c) => c.checked).length;
+      contagem.textContent = "Você tem " + feitos + " de " + caixas.length + " documentos.";
+    }
+
+    const marcados = lerJson(CHAVE_CHECKLIST);
+    caixas.forEach((caixa) => {
+      caixa.checked = Boolean(marcados[caixa.dataset.doc]);
+      caixa.addEventListener("change", () => {
+        marcados[caixa.dataset.doc] = caixa.checked;
+        try { localStorage.setItem(CHAVE_CHECKLIST, JSON.stringify(marcados)); } catch (e) { /* sem problema */ }
+        atualizarContagem();
+      });
+    });
+    atualizarContagem();
+
+    // ---------- Ajuda por estado ----------
+    const ESTADOS = {
+      AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará",
+      DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão",
+      MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará",
+      PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro",
+      RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima",
+      SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
+    };
+    const seletorEstado = document.getElementById("estado");
+    const ajudaEstado = document.getElementById("ajuda-estado");
+    const CHAVE_ESTADO = "agrofamily.estado";
+
+    Object.entries(ESTADOS).forEach(([sigla, nome]) => {
+      const op = document.createElement("option");
+      op.value = sigla;
+      op.textContent = nome;
+      seletorEstado.append(op);
+    });
+
+    function paragrafo(texto) {
+      const p = document.createElement("p");
+      p.textContent = texto;
+      return p;
+    }
+
+    // Órgão público de assistência técnica (Ater) de cada estado: [sigla, nome, telefone, site, e-mail].
+    // Fontes: lista de entidades credenciadas da Anater e cartilha "Como acessar Crédito Rural
+    // pelo Pronaf" (Conexsus, out/2024). Telefones e e-mails conferidos nos sites oficiais em
+    // 03/12/2026; onde o site não traz telefone, mostramos só o e-mail oficial.
+    const ATER = {
+      AC: ["Emater-AC", "", "", "https://emater.ac.gov.br", ""],
+      AL: ["Emater-AL", "Instituto de Inovação para o Desenvolvimento Rural Sustentável", "(82) 3315-7077", "https://emater.al.gov.br", ""],
+      AP: ["Rurap", "Instituto de Desenvolvimento Rural do Amapá", "", "https://rurap.portal.ap.gov.br", "rurap@rurap.ap.gov.br"],
+      AM: ["Idam", "Instituto de Desenvolvimento Agropecuário e Florestal Sustentável do Estado do Amazonas", "(92) 98452-9911", "https://www.idam.am.gov.br", ""],
+      BA: ["Bahiater", "Superintendência Baiana de Assistência Técnica e Extensão Rural", "(71) 3116-9903", "https://www.ba.gov.br/sdr/bahiater", ""],
+      CE: ["Ematerce", "Empresa de Assistência Técnica e Extensão Rural do Ceará", "(85) 3101-2416", "https://www.ce.gov.br/ematerce", ""],
+      DF: ["Emater-DF", "Empresa de Assistência Técnica e Extensão Rural do Distrito Federal", "(61) 3311-9330", "https://emater.df.gov.br", ""],
+      ES: ["Incaper", "Instituto Capixaba de Pesquisa, Assistência Técnica e Extensão Rural", "(27) 3940-0210", "https://incaper.es.gov.br", ""],
+      GO: ["Emater-GO", "Agência Goiana de Assistência Técnica, Extensão Rural e Pesquisa Agropecuária", "(62) 98152-2322", "https://goias.gov.br/emater", ""],
+      MA: ["Agerp", "Agência Estadual de Pesquisa Agropecuária e Extensão Rural do Maranhão", "", "https://www.agerp.ma.gov.br", "agerp@agerp.ma.gov.br"],
+      MT: ["Empaer", "Empresa Mato-grossense de Pesquisa, Assistência e Extensão Rural", "(65) 3613-6252", "https://www.empaer.mt.gov.br", ""],
+      MS: ["Agraer", "Agência de Desenvolvimento Agrário e Extensão Rural", "(67) 3318-5100", "https://www.agraer.ms.gov.br", ""],
+      MG: ["Emater-MG", "Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais", "(31) 3349-8001", "https://www.emater.mg.gov.br", ""],
+      PA: ["Emater-PA", "Empresa de Assistência Técnica e Extensão Rural do Estado do Pará", "(91) 3299-3400", "https://emater.pa.gov.br", ""],
+      PB: ["Empaer", "Empresa Paraibana de Pesquisa, Extensão Rural e Regularização Fundiária", "(83) 3218-8101", "https://empaer.pb.gov.br", ""],
+      PR: ["IDR-Paraná", "", "(41) 3250-2100", "https://www.idrparana.pr.gov.br", ""],
+      PE: ["IPA", "Instituto Agronômico de Pernambuco", "(81) 3184-7200", "https://site.ipa.br", ""],
+      PI: ["Sada", "Secretaria de Estado da Assistência Técnica e Defesa Agropecuária (assumiu os serviços da antiga Emater-PI)", "", "https://www.pi.gov.br/orgao/secretaria-de-estado-da-assistencia-tecnica-e-defesa-agropecuaria-sada/", "sada@sada.pi.gov.br"],
+      RJ: ["Emater-Rio", "Empresa de Assistência Técnica e Extensão Rural do Estado do Rio de Janeiro", "(21) 3601-6717", "https://www.rj.gov.br/emater", ""],
+      RN: ["Emater-RN", "Instituto de Assistência Técnica e Extensão Rural do Rio Grande do Norte", "", "https://www.emater.rn.gov.br", "emater@emater.rn.gov.br"],
+      RS: ["Emater/RS", "Associação Riograndense de Empreendimentos de Assistência Técnica e Extensão Rural", "(51) 2125-3000", "https://www.emater.tche.br", ""],
+      RO: ["Emater-RO", "Entidade Autárquica de Assistência Técnica e Extensão Rural do Estado de Rondônia", "(69) 99337-3533", "https://rondonia.ro.gov.br/emater", ""],
+      RR: ["Iater-RR", "Instituto de Assistência Técnica e Extensão Rural de Roraima", "", "https://iater.rr.gov.br", "iatergab@gmail.com"],
+      SC: ["Epagri", "Empresa de Pesquisa Agropecuária e Extensão Rural de Santa Catarina", "(48) 3665-5000", "https://www.epagri.sc.gov.br", ""],
+      SP: ["CATI", "Coordenadoria de Assistência Técnica Integral", "(19) 3743-3701", "https://cati.agricultura.sp.gov.br", ""],
+      SE: ["Emdagro", "Empresa de Desenvolvimento Agropecuário de Sergipe", "(79) 3234-2601", "https://emdagro.se.gov.br", ""],
+      TO: ["Ruraltins", "", "(63) 3218-3101", "https://www.to.gov.br/ruraltins", ""],
+    };
+
+    // Nota fiscal do produtor rural.
+    // Regra nacional: Ajuste SINIEF 10/2022, alterado pelo 27/2024 (Confaz). Desde 05/01/2026
+    // todo produtor rural usa a nota eletrônica (NF-e) no lugar do talão de papel (modelo 4).
+    // Como emitir de graça: aplicativo Nota Fiscal Fácil (NFF) nos estados com o módulo do
+    // produtor rural liberado (lista oficial do portal da NFF, conferida em 03/12/2026).
+    // Nos 5 estados sem esse módulo, o caminho da própria Sefaz.
+    const NFF = "https://dfe-portal.svrs.rs.gov.br/Nff";
+    const NOTA_ESTADO = {
+      AL: ["Nota fiscal avulsa eletrônica (NFA-e), sem custo, no site da Sefaz-AL.", "https://alagoasdigital.al.gov.br/servico/805"],
+      MS: ["Nota fiscal de produtor eletrônica (NFP-e), sem custo, no e-Fazenda da Sefaz-MS, com a conta gov.br. Precisa estar no Cadastro de Contribuintes da Agropecuária (CAP).", "https://www.ms.gov.br/agropecuaria-e-vida-rural/nota-fiscal-de-produtor-eletronica-nfp-e-emissao56"],
+      PE: ["Nota fiscal avulsa eletrônica (NFA-e) no site da Sefaz-PE, para vendas isentas ou sem imposto.", "https://www.sefaz.pe.gov.br/Servicos/Nota-Fiscal-Avulsa/Paginas/default.aspx"],
+      PI: ["Nota fiscal avulsa eletrônica (NFA-e) no site da Sefaz-PI. Em algumas vendas, a nota só sai depois de pagar o ICMS.", "https://webas.sefaz.pi.gov.br/nfaeweb/"],
+      TO: ["Nota fiscal avulsa pela internet, no site da Sefaz-TO, para vendas dentro do estado de produtos sem imposto. A senha é pedida na agência da Sefaz.", "https://www.to.gov.br/sefaz/noticias/produtor-rural-pessoa-fisica-pode-emitir-nota-fiscal-avulsa-pela-internet/3qdw2r39khz6"],
+    };
+
+    function link(texto, href) {
+      const a = document.createElement("a");
+      a.textContent = texto;
+      a.href = href;
+      if (href.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; }
+      return a;
+    }
+
+    // Conteúdo das regras do estado (aberto numa janela pelo botão).
+    function regrasDoEstado(sigla) {
+      const [orgao, nome, telefone, site, email] = ATER[sigla];
+      const tituloAter = document.createElement("h3");
+      tituloAter.textContent = "Assistência técnica pública";
+      const quem = document.createElement("p");
+      const forte = document.createElement("strong");
+      forte.textContent = orgao;
+      quem.append(forte, nome ? " (" + nome + ")" : "");
+      const contato = document.createElement("p");
+      if (telefone) contato.append("Telefone: ", link(telefone, "tel:+55" + telefone.replace(/\D/g, "")), ". ");
+      else if (email) contato.append("E-mail: ", link(email, "mailto:" + email), ". ");
+      let endereco = site.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+      if (endereco.length > 32) endereco = endereco.split("/")[0] + "/…";
+      contato.append("Site: ", link(endereco, site));
+      const tituloNota = document.createElement("h3");
+      tituloNota.textContent = "Nota fiscal";
+      const comoEmitir = document.createElement("p");
+      if (NOTA_ESTADO[sigla]) {
+        const [texto, href] = NOTA_ESTADO[sigla];
+        comoEmitir.append("Como emitir: " + texto + " ", link("Ver na Sefaz", href), ".");
+      } else {
+        comoEmitir.append("Como emitir de graça: aplicativo Nota Fiscal Fácil (NFF), no celular. ", link("Saiba mais", NFF), ".");
+      }
+      return [
+        tituloAter,
+        quem,
+        paragrafo("Procure o escritório do seu município para ajuda com o CAF, o PAA, o PNAE e a venda. O sindicato rural também ajuda."),
+        contato,
+        tituloNota,
+        paragrafo("Desde 5 de janeiro de 2026, o produtor rural usa a nota fiscal eletrônica. O talão de papel não vale mais. Para emitir, faça a inscrição estadual de produtor rural na Secretaria da Fazenda (Sefaz)."),
+        comoEmitir,
+        paragrafo("Confira na Sefaz quais vendas cada forma aceita. O técnico ou o sindicato rural ajudam no começo."),
+      ];
+    }
+
+    function mostrarAjuda(sigla) {
+      if (!sigla || !ATER[sigla]) { ajudaEstado.replaceChildren(); return; }
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "secundario";
+      botao.setAttribute("aria-haspopup", "dialog");
+      botao.textContent = "Ver as regras do estado";
+      botao.addEventListener("click", () => abrirJanela(ESTADOS[sigla], regrasDoEstado(sigla)));
+      ajudaEstado.replaceChildren(botao);
+    }
+
+    seletorEstado.addEventListener("change", () => {
+      try { localStorage.setItem(CHAVE_ESTADO, seletorEstado.value); } catch (e) { /* sem problema */ }
+      mostrarAjuda(seletorEstado.value);
+    });
+
+    // Usa o estado salvo nesta tela ou o da cidade escolhida no app.
+    function estadoInicial() {
+      try {
+        const salvo = localStorage.getItem(CHAVE_ESTADO);
+        if (salvo && ESTADOS[salvo]) return salvo;
+        const local = JSON.parse(localStorage.getItem("agrofamily.local"));
+        const nome = local && local.estado;
+        if (!nome) return "";
+        if (ESTADOS[nome]) return nome;
+        return Object.keys(ESTADOS).find((s) => ESTADOS[s] === nome) || "";
+      } catch (e) { return ""; }
+    }
+    // ---------- Canais de venda: janela com os detalhes ----------
+    const janelaCanal = document.createElement("dialog");
+    janelaCanal.className = "janela";
+    janelaCanal.setAttribute("aria-labelledby", "janela-canal-titulo");
+    janelaCanal.innerHTML =
+      '<h2 id="janela-canal-titulo"></h2><div class="janela-corpo"></div>' +
+      '<button type="button" class="janela-fechar" aria-label="Fechar">×</button>';
+    document.body.append(janelaCanal);
+    janelaCanal.querySelector(".janela-fechar").addEventListener("click", () => janelaCanal.close());
+    // Toque fora da janela fecha.
+    janelaCanal.addEventListener("click", (e) => { if (e.target === janelaCanal) janelaCanal.close(); });
+    function abrirJanela(titulo, nos) {
+      janelaCanal.querySelector("h2").textContent = titulo;
+      janelaCanal.querySelector(".janela-corpo").replaceChildren(...nos);
+      janelaCanal.showModal();
+      janelaCanal.querySelector(".janela-corpo").scrollTop = 0;
+    }
+    document.querySelectorAll("button.canal").forEach((botao) => {
+      botao.addEventListener("click", () => {
+        const conteudo = document.getElementById("canal-" + botao.dataset.canal);
+        abrirJanela(conteudo.dataset.titulo, [...conteudo.children].map((n) => n.cloneNode(true)));
+      });
+    });
+
+    seletorEstado.value = estadoInicial();
+    mostrarAjuda(seletorEstado.value);
+
+    // Cidade no topo: ao trocar, o estado acompanha.
+    CampoCidade.mostrarFaixa(document.getElementById("faixa-cidade"), () => {
+      seletorEstado.value = estadoInicial();
+      mostrarAjuda(seletorEstado.value);
+    });
+
+    // ---------- Calculadora de preço (esconde se a API não existir) ----------
+    const calc = document.getElementById("calculadora");
+    const seletorProduto = document.getElementById("produto");
+    const campoQtd = document.getElementById("quantidade");
+    const btnCalc = document.getElementById("btn-calcular");
+    const statusPreco = document.getElementById("status-preco");
+    const resultadoPreco = document.getElementById("resultado-preco");
+
+    function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+    function reais(v) { return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+
+    function statusCalc(texto, erro) {
+      statusPreco.textContent = texto;
+      statusPreco.classList.toggle("erro", Boolean(erro));
+    }
+
+    async function prepararCalculadora() {
+      try {
+        const resposta = await fetch("/api/precos/produtos");
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+        if (!dados.produtos || !dados.produtos.length) return;
+        dados.produtos.forEach((p) => {
+          const op = document.createElement("option");
+          op.value = p;
+          op.textContent = maiuscula((dados.nomes && dados.nomes[p]) || p);
+          seletorProduto.append(op);
+        });
+        calc.hidden = false;
+        document.getElementById("titulo-calc").hidden = false;
+      } catch (e) { /* sem servidor ou sem internet: bloco fica escondido */ }
+    }
+
+    async function calcular() {
+      const qtd = Number(String(campoQtd.value).replace(",", "."));
+      if (!(qtd > 0)) {
+        statusCalc("Digite a quantidade em quilos.", true);
+        resultadoPreco.replaceChildren();
+        return;
+      }
+      btnCalc.disabled = true;
+      statusCalc("Calculando...");
+      try {
+        const url = "/api/precos?produto=" + encodeURIComponent(seletorProduto.value) + "&quantidade=" + qtd + "&unidade=kg";
+        let resposta;
+        try { resposta = await fetch(url); } catch (e) { throw new Error("Sem conexão. Tente de novo."); }
+        const corpo = await resposta.json().catch(() => null);
+        if (!resposta.ok) throw new Error((corpo && typeof corpo.detail === "string") ? corpo.detail : "Não deu para calcular agora.");
+        const c = document.createElement("div");
+        c.className = "cartao";
+        const v = document.createElement("div");
+        v.className = "valor";
+        v.textContent = reais(corpo.valor_total);
+        c.append(
+          v,
+          paragrafo(maiuscula(corpo.nome || corpo.produto) + ": " + reais(corpo.preco_medio_kg) + " por kg, média de " + corpo.ceasas.length + " Ceasas em " + corpo.data.split("-").slice(0, 2).reverse().join("/") + " (Conab)."),
+          paragrafo(corpo.aviso)
+        );
+        resultadoPreco.replaceChildren(c);
+        statusCalc("");
+      } catch (erro) {
+        resultadoPreco.replaceChildren();
+        statusCalc(erro.message, true);
+      } finally {
+        btnCalc.disabled = false;
+      }
+    }
+
+    btnCalc.addEventListener("click", calcular);
+    campoQtd.addEventListener("keydown", (e) => { if (e.key === "Enter") calcular(); });
+    prepararCalculadora();
+  </script>
+</body>
+</html>

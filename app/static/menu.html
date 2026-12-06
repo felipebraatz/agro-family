@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agro Family</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    h1 { font-size: 1.9em; margin-top: 0; }
+
+    nav { display: grid; gap: 12px; margin: 8px 0 24px; }
+    nav a {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-height: 88px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      color: var(--texto);
+      text-decoration: none;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    nav a:active { transform: scale(0.985); }
+    @media (hover: hover) {
+      nav a:hover { border-color: var(--borda-forte); }
+      nav a:hover::after { transform: translateX(3px); color: var(--texto); }
+    }
+    nav a::after {
+      content: "›";
+      font-size: 1.7em;
+      line-height: 1;
+      color: var(--texto-suave);
+      transition: transform 0.15s, color 0.15s;
+    }
+    .icone {
+      flex: none;
+      display: grid; place-items: center;
+      width: 52px; height: 52px; border-radius: 14px;
+      background: var(--verde-suave); color: var(--verde);
+    }
+    .icone svg { width: 28px; height: 28px; }
+    nav a span { flex: 1; color: var(--texto-suave); font-size: 18px; line-height: 1.4; }
+    nav a strong { display: block; font-size: 21px; color: var(--texto); margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="marca">
+      <a class="marca-link" href="/menu" aria-label="Agro Family: voltar ao início">
+        <span class="marca-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg></span>
+        <span class="marca-nome">Agro Family</span>
+      </a>
+      <p id="faixa-cidade"></p>
+    </header>
+
+    <p class="lead">“Informação de quem tem terra grande, agora no bolso de quem tem terra pequena.”</p>
+
+    <nav aria-label="Telas do app">
+      <a href="/chat">
+        <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg></span>
+        <span><strong>Perguntar ao assistente</strong>Tire dúvidas sobre tempo, solo, preço e venda.</span>
+      </a>
+      <a href="/tempo-e-solo">
+        <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7" r="3"/><path d="M8 1.5v1M2.5 7h1M4.1 3.1l.7.7M11.9 3.1l-.7.7"/><path d="M3 21h18"/><path d="M14 21v-5"/><path d="M14 16c0-2.6-1.9-4.2-5-4.2 0 2.6 1.9 4.2 5 4.2z"/><path d="M14 14.5c0-2.3 1.7-3.8 4.5-3.8 0 2.3-1.7 3.8-4.5 3.8z"/></svg></span>
+        <span><strong>Tempo e solo</strong>Previsão da semana e como é a sua terra.</span>
+      </a>
+      <a href="/vender">
+        <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h17l-1.6 9.1a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6L3.5 9.5z"/><path d="M8 9.5 11 4M16 9.5 13 4"/><path d="M9 13.5v3M15 13.5v3"/></svg></span>
+        <span><strong>Vender</strong>Onde vender, documentos e quanto vale a produção.</span>
+      </a>
+    </nav>
+  </main>
+
+  <script src="/cidade.js"></script>
+  <script>
+    CampoCidade.exigirLocal();
+    CampoCidade.mostrarFaixa(document.getElementById("faixa-cidade"));
+  </script>
+</body>
+</html>
