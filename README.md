@@ -59,3 +59,15 @@ App mobile first (acessível pelo navegador do celular e do computador), feito p
 Colunas de `precos.csv`: `data` (mês de referência), `ceasa`, `produto`, `unidade` e `preco`.
 
 Regras aplicadas: células sem preço são removidas, meses repetidos entre planilhas são conferidos e preços fora de faixa são descartados. Os avisos que a própria Conab publica nas planilhas também são sinalizados.
+
+## Análise do clima de Cuiabá
+
+Análise exploratória do clima diário de Cuiabá (MT), de 2015 a 2024, com dados do Open-Meteo. O notebook `notebooks/eda_clima.ipynb` responde três perguntas:
+
+1. Quais meses são mais chuvosos e mais secos?
+2. Quantos dias de geada por ano? (temperatura mínima abaixo de 3 °C)
+3. Quantos dias de chuva forte por ano? (mais de 50 mm em um dia)
+
+Os dados estão em `dados/brutos/historico_cuiaba.csv`. Os dois limites usados são os mesmos dos alertas do app.
+
+Os dados são de um modelo em grade (cerca de 10 km), não de uma estação no terreno. Use as respostas como estimativa e procure um técnico antes de decidir o plantio.
