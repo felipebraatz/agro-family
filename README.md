@@ -48,3 +48,14 @@ Feiras, venda direta, cooperativas e compras públicas (PAA e PNAE). Para alguma
 Testando no navegador com cidades conhecidas, conferindo se a tela mostra dados e se as frases batem com os números, e comparando com as fontes oficiais.
 
 App mobile first (acessível pelo navegador do celular e do computador), feito para o desafio final da trilha de IA e Dados, pelo método CBL.
+
+## Dados
+
+| Dado | Fonte | Período | Onde fica |
+|---|---|---|---|
+| Preços de atacado (R$/kg) de 10 produtos em 13 Ceasas | Conab, Boletim Hortigranjeiro (Prohort) | maio de 2021 a outubro de 2026 | `dados/limpos/precos.csv` |
+| Planilhas originais dos preços | Conab | junho de 2023, dezembro de 2024, dezembro de 2025, outubro de 2026 e novembro de 2026 | `dados/brutos/` |
+
+Colunas de `precos.csv`: `data` (mês de referência), `ceasa`, `produto`, `unidade` e `preco`.
+
+Regras aplicadas: células sem preço são removidas, meses repetidos entre planilhas são conferidos e preços fora de faixa são descartados. Os avisos que a própria Conab publica nas planilhas também são sinalizados.
