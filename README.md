@@ -74,6 +74,14 @@ Depois abra http://127.0.0.1:8000.
 
 Crie um arquivo `.env` na pasta do projeto com a linha `GEMINI_API_KEY=` e a sua chave. A chave é gratuita e pode ser criada em https://aistudio.google.com/apikey. Sem ela, o chat mostra que está indisponível, e as outras telas continuam funcionando.
 
+## Automação (n8n)
+
+Planejada, ainda não ligada ao app. O fluxo de vínculo liga o Telegram de um produtor ao seu perfil, sem login. O envio de alertas diários está preparado, mas o envio ainda está desativado.
+
+![Fluxo de vínculo do Telegram no n8n](docs/imagens/fluxo-vinculo.png)
+
+*Fluxo de vínculo: o app pede o link, o produtor toca no link no Telegram e o perfil recebe o chat.*
+
 ## Dados
 
 | Dado | Fonte | Período | Onde fica |
