@@ -1,0 +1,50 @@
+# Agro Family
+
+Informação de grande produtor, de graça, no bolso do agricultor familiar.
+
+## Big Idea
+
+Grandes produtores pagam por consultoria, análise e informação de mercado. O agricultor familiar, na maioria das vezes, decide só com a experiência e com o que ouve na vizinhança. Este projeto quer levar a ele, de graça e no celular, a mesma base de informação: o que a terra e o tempo permitem, quanto a produção vale na Ceasa e para quem vender. Assim ele decide com dados, junto com o técnico, e não sozinho.
+
+## Essential Questions
+
+### Por que o solo importa e onde obter dados de graça?
+
+pH, argila, areia e carbono orgânico influenciam o que plantar e o que precisa de correção. Os dados vêm do SoilGrids (ISRIC), gratuito. São uma estimativa regional, não uma análise do terreno.
+
+### Como o clima ajuda a decidir plantio e colheita?
+
+A chuva prevista e as temperaturas máxima e mínima dos próximos 7 dias indicam quando adiar a colheita, regar ou proteger mudas do frio. O histórico de 2015 a 2024 mostra quais meses costumam ser chuvosos ou secos.
+
+## Challenge
+
+- Mostrar o solo e o clima do ponto onde o agricultor está.
+- Transformar esses números em orientação prática.
+- Ensinar a vender: canais, documentos e preço.
+
+## Guiding Questions
+
+### Como proteger a privacidade na localização?
+
+Sem conta, a localização só é pedida quando a pessoa clica no botão. As coordenadas são arredondadas para 2 casas (cerca de 1 km) e não são salvas. Não há cadastro nem coleta de dados pessoais. Com a conta opcional prevista na ideia, a conta guardaria nome, senha e cidade; a senha seria guardada como hash scrypt, um código que não permite ler a senha original.
+
+### Como transformar números em orientação?
+
+Com regras simples: cada limite vira uma frase de ação, por exemplo "solo ácido: converse com o técnico sobre calagem". Toda orientação vem com o aviso para procurar um técnico.
+
+### Quais são os canais de venda e as exigências?
+
+Feiras, venda direta, cooperativas e compras públicas (PAA e PNAE). Para algumas delas costuma ser preciso o CAF (antigo DAP), que se obtém com a Emater ou o sindicato rural. Alguns pontos dependem de conferência: o teto anual do PNAE por CAF, a regra de nota fiscal eletrônica (NF-e), que varia por estado, e a regra do Selo Arte em cada estado.
+
+### Quais são os limites da solução?
+
+- O solo é uma estimativa regional, não uma medida do terreno.
+- O preço da Ceasa previsto na ideia seria de atacado, mensal, e cobriria só 10 produtos. Não é o valor que o produtor recebe.
+- O chatbot com IA previsto na ideia pode errar.
+- Nada substitui a análise de solo em laboratório nem o acompanhamento do técnico.
+
+### Como saber se funciona?
+
+Testando no navegador com cidades conhecidas, conferindo se a tela mostra dados e se as frases batem com os números, e comparando com as fontes oficiais.
+
+App mobile first (acessível pelo navegador do celular e do computador), feito para o desafio final da trilha de IA e Dados, pelo método CBL.
