@@ -49,6 +49,31 @@ Testando no navegador com cidades conhecidas, conferindo se a tela mostra dados 
 
 App mobile first (acessível pelo navegador do celular e do computador), feito para o desafio final da trilha de IA e Dados, pelo método CBL.
 
+## O app
+
+Primeiro você escolhe a sua cidade. Depois, o menu leva a três telas:
+
+- **Chat:** faça perguntas simples sobre tempo, solo e preços. O chat responde só com os dados do próprio app.
+- **Tempo e solo:** previsão dos próximos 7 dias, alertas de chuva forte, geada e vento, e o solo do ponto escolhido.
+- **Vender:** preço de atacado das Ceasas e calculadora de venda.
+
+## Como rodar
+
+Na pasta do projeto, no PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Depois abra http://127.0.0.1:8000.
+
+## Chave do chat
+
+Crie um arquivo `.env` na pasta do projeto com a linha `GEMINI_API_KEY=` e a sua chave. A chave é gratuita e pode ser criada em https://aistudio.google.com/apikey. Sem ela, o chat mostra que está indisponível, e as outras telas continuam funcionando.
+
 ## Dados
 
 | Dado | Fonte | Período | Onde fica |
