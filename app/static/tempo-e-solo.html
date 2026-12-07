@@ -4,9 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agro Family - Tempo e solo</title>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="icon" href="/imagens/logo-icone.png">
   <link rel="stylesheet" href="/estilo.css">
   <style>
-    .marca + section > h2 { margin-top: 0; }
+    main > section:first-child > h2 { margin-top: 0; }
     main > section > h2, .resumo, .status, .nota-ponto, .dica-rolar { text-align: center; }
     .resumo { color: var(--texto-suave); margin: -4px 0 14px; font-size: 18px; min-height: 1.5em; }
     .status:empty { display: none; }
@@ -116,8 +121,6 @@
     .solo-cartao h3 {
       font-size: 15px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       color: var(--texto-suave);
       margin: 0;
     }
@@ -197,14 +200,23 @@
   </style>
 </head>
 <body>
-  <main>
-    <header class="marca">
-      <a class="marca-link" href="/menu" aria-label="Agro Family: voltar ao início">
-        <span class="marca-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg></span>
-        <span class="marca-nome">Agro Family</span>
+  <header class="topo">
+    <div class="topo-in">
+      <a class="topo-marca" href="/menu" aria-label="Agro Family: início">
+        <img src="/imagens/logo-icone.png" alt="" width="116" height="110">
+        <span>Agro Family</span>
       </a>
-      <p id="faixa-cidade"></p>
-    </header>
+      <nav class="topo-nav" aria-label="Telas do app">
+        <a href="/menu">Início</a>
+        <a href="/chat">Assistente</a>
+        <a href="/tempo-e-solo" aria-current="page">Tempo e solo</a>
+        <a href="/vender">Vender</a>
+      </nav>
+      <div id="faixa-cidade"></div>
+    </div>
+  </header>
+
+  <main>
 
     <section aria-labelledby="titulo-tempo">
       <h2 id="titulo-tempo">Clima</h2>
@@ -224,6 +236,7 @@
   </main>
 
   <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
   <script>
     const SEM_CONEXAO = "Sem conexão com a internet. Verifique o sinal e tente de novo.";
 
