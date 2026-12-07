@@ -4,60 +4,105 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agro Family</title>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="icon" href="/imagens/logo-icone.png">
   <link rel="stylesheet" href="/estilo.css">
   <style>
-    h1 { font-size: 1.9em; margin-top: 0; }
+    /* Abertura: colinas de plantio que se movem devagar e um sol que nasce */
+    .hero { position: relative; overflow: hidden; background: linear-gradient(#ffffff, #e6f0e8); color: var(--texto); }
+    .hero::before {
+      content: ""; position: absolute; left: 50%; margin-left: -230px; bottom: -150px; width: 460px; height: 460px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(111, 174, 122, 0.3), transparent 68%);
+      animation: nasce 2.6s cubic-bezier(.2,.7,.2,1) backwards;
+    }
+    .campo { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(100px, 16vw, 190px); display: block; pointer-events: none; }
+    .hero-in { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 28px 20px 110px; }
+    .hero-logo { display: block; width: min(250px, 66%); height: auto; margin: 0 auto; animation: cresce 1.3s cubic-bezier(.2,.8,.2,1) 0.2s backwards; }
+    @keyframes nasce { from { transform: translateY(190px); opacity: 0; } }
+    @keyframes cresce { from { clip-path: inset(100% 0 0 0); transform: translateY(14px); } to { clip-path: inset(0); } }
 
-    nav { display: grid; gap: 12px; margin: 8px 0 24px; }
-    nav a {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      min-height: 88px;
-      padding: 16px 18px;
-      border-radius: 18px;
-      background: var(--superficie);
-      border: 1px solid var(--borda);
-      color: var(--texto);
-      text-decoration: none;
-      transition: border-color 0.15s, transform 0.1s;
+    :root[data-tema="escuro"] .hero { background: linear-gradient(#0f1512, #16241c); }
+    /* No modo noturno a logo ganha um fundo claro, para o texto dela continuar legível */
+    :root[data-tema="escuro"] .hero-logo { background: #eef3ee; padding: 16px 22px; border-radius: 22px; width: min(300px, 76%); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4); }
+
+    /* Cartões: brotam um depois do outro; a barra verde cresce ao tocar */
+    main { margin-top: -28px; position: relative; }
+    .cartoes { display: grid; gap: 14px; }
+    .cartoes a {
+      display: flex; align-items: center; gap: 16px;
+      min-height: 88px; padding: 16px 18px;
+      border-radius: 16px; background: var(--superficie); border: 1px solid var(--borda);
+      color: var(--texto); text-decoration: none;
+      box-shadow: 0 10px 30px rgba(23, 63, 39, 0.08);
+      transition: border-color 0.15s, box-shadow 0.25s, transform 0.25s;
+      transform-origin: bottom;
+      animation: brota 0.7s cubic-bezier(.2,.9,.3,1.15) backwards;
     }
-    nav a:active { transform: scale(0.985); }
+    .cartoes a:nth-child(1) { animation-delay: 0.7s; }
+    .cartoes a:nth-child(2) { animation-delay: 0.82s; }
+    .cartoes a:nth-child(3) { animation-delay: 0.94s; }
+    @keyframes brota { from { opacity: 0; transform: translateY(30px) scaleY(0.9); } }
+    .cartoes a::before {
+      content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 4px;
+      background: linear-gradient(90deg, var(--verde), var(--verde-medio));
+      transform: scaleX(0); transform-origin: left; transition: transform 0.4s cubic-bezier(.2,.8,.2,1);
+    }
+    .cartoes a:hover::before, .cartoes a:focus-visible::before, .cartoes a:active::before { transform: scaleX(1); }
+    .cartoes a::after { content: "›"; font-size: 1.7em; line-height: 1; color: var(--texto-suave); transition: transform 0.2s, color 0.2s; }
     @media (hover: hover) {
-      nav a:hover { border-color: var(--borda-forte); }
-      nav a:hover::after { transform: translateX(3px); color: var(--texto); }
+      .cartoes a:hover { border-color: var(--verde); box-shadow: 0 16px 36px rgba(23, 63, 39, 0.16); transform: translateY(-4px); }
+      .cartoes a:hover::after { transform: translateX(4px); color: var(--verde); }
     }
-    nav a::after {
-      content: "›";
-      font-size: 1.7em;
-      line-height: 1;
-      color: var(--texto-suave);
-      transition: transform 0.15s, color 0.15s;
-    }
-    .icone {
-      flex: none;
-      display: grid; place-items: center;
-      width: 52px; height: 52px; border-radius: 14px;
-      background: var(--verde-suave); color: var(--verde);
-    }
+    /* O ícone se desenha de novo quando a pessoa passa ou toca no cartão */
+    .cartoes a:hover .icone svg *, .cartoes a:focus-visible .icone svg *, .cartoes a:active .icone svg * { animation: desenha 0.8s ease-out; }
+    @keyframes desenha { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+    .icone { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--verde-suave); color: var(--verde); }
     .icone svg { width: 28px; height: 28px; }
-    nav a span { flex: 1; color: var(--texto-suave); font-size: 18px; line-height: 1.4; }
-    nav a strong { display: block; font-size: 21px; color: var(--texto); margin-bottom: 2px; }
+    .cartoes a > span:last-child { flex: 1; color: var(--texto-suave); font-size: 17px; line-height: 1.4; }
+    .cartoes a strong { display: block; font-size: 1.1em; color: var(--texto); margin-bottom: 2px; }
+
+    @media (min-width: 820px) {
+      .hero-in { padding: 40px 20px 150px; }
+      .hero-logo { width: 310px; }
+      main { margin-top: -56px; }
+      .cartoes { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+      .cartoes a { flex-direction: column; align-items: flex-start; min-height: 210px; padding: 26px; }
+      .cartoes a > span:last-child { flex: none; }
+      .cartoes a::after { margin-top: auto; align-self: flex-end; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <header class="marca">
-      <a class="marca-link" href="/menu" aria-label="Agro Family: voltar ao início">
-        <span class="marca-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg></span>
-        <span class="marca-nome">Agro Family</span>
+  <header class="topo">
+    <div class="topo-in">
+      <a class="topo-marca" href="/menu" aria-label="Agro Family: início">
+        <img src="/imagens/logo-icone.png" alt="" width="116" height="110">
+        <span>Agro Family</span>
       </a>
-      <p id="faixa-cidade"></p>
-    </header>
+      <nav class="topo-nav" aria-label="Telas do app">
+        <a href="/menu" aria-current="page">Início</a>
+        <a href="/chat">Assistente</a>
+        <a href="/tempo-e-solo">Tempo e solo</a>
+        <a href="/vender">Vender</a>
+      </nav>
+      <div id="faixa-cidade"></div>
+    </div>
+  </header>
 
-    <p class="lead">“Informação de quem tem terra grande, agora no bolso de quem tem terra pequena.”</p>
+  <section class="hero">
+    <img class="campo so-claro" src="/imagens/campo-hero.svg" alt="">
+    <img class="campo so-escuro" src="/imagens/campo-hero-escuro.svg" alt="">
+    <div class="hero-in">
+      <img class="hero-logo" src="/imagens/logo.png" alt="W-Team Agro Family" width="560" height="536">
+    </div>
+  </section>
 
-    <nav aria-label="Telas do app">
+  <main>
+
+    <nav class="cartoes" aria-label="Atalhos das telas">
       <a href="/chat">
         <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg></span>
         <span><strong>Perguntar ao assistente</strong>Tire dúvidas sobre tempo, solo, preço e venda.</span>
@@ -74,6 +119,7 @@
   </main>
 
   <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
   <script>
     CampoCidade.exigirLocal();
     CampoCidade.mostrarFaixa(document.getElementById("faixa-cidade"));
