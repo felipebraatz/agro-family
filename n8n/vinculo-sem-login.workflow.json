@@ -1,0 +1,1061 @@
+{
+  "name": "Agro Family - Vinculo do Telegram sem login",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Vínculo sem login\nRecebe o pedido da tela /alertas (POST /webhook/iniciar-vinculo), cria o perfil e devolve o link do bot. Quem toca em Iniciar liga o chat ao perfil. /parar desliga.",
+        "height": 280,
+        "width": 520
+      },
+      "id": "b2e80000-0001-4a00-9000-000000000001",
+      "name": "Nota - Visao geral",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Antes de publicar\nCredencial: Telegram API (Agro Family - Telegram Bot).\nData Tables: vinculo_tokens e perfis.\nURL do webhook: N8N_ALERTAS_URL no .env do app.",
+        "height": 300,
+        "width": 520,
+        "color": 3
+      },
+      "id": "b2e80000-0002-4a00-9000-000000000002",
+      "name": "Nota - Antes de ativar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "iniciar-vinculo",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b2e80000-0010-4a00-9000-000000000010",
+      "name": "Webhook - Iniciar vinculo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7d0b1c52-3e0a-4c4f-8a51-2f9b6f0c2a01",
+      "notes": "Público, sem chave. Validação da entrada no nó Validar entrada."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Valida perfil_id, cidade, UF, coordenadas e tipos.\nconst TIPOS = ['chuva_forte', 'geada', 'vento_forte'];\nconst body = $input.first().json.body || {};\n\nconst perfil = typeof body.perfil_id === 'string' ? body.perfil_id.trim() : '';\nconst cidade = typeof body.cidade === 'string' ? body.cidade.trim() : '';\nconst uf = typeof body.uf === 'string' ? body.uf.trim().toUpperCase() : '';\nconst lat = body.latitude;\nconst lon = body.longitude;\nconst tipos = Array.isArray(body.tipos)\n  ? [...new Set(body.tipos.filter(t => TIPOS.includes(t)))].sort()\n  : [];\n\nconst ok = /^[A-Za-z0-9-]{8,64}$/.test(perfil)\n  && cidade.length >= 2 && cidade.length <= 80\n  && /^[A-Z]{0,2}$/.test(uf)\n  && typeof lat === 'number' && Number.isFinite(lat) && Math.abs(lat) <= 90\n  && typeof lon === 'number' && Number.isFinite(lon) && Math.abs(lon) <= 180\n  && tipos.length > 0;\n\nif (!ok) {\n  return [{ json: { valido: false } }];\n}\nreturn [{ json: { valido: true, perfil_id: perfil, cidade, estado: uf, latitude: lat, longitude: lon, tipos: tipos.join(',') } }];\n"
+      },
+      "id": "b2e80000-0011-4a00-9000-000000000011",
+      "name": "Validar entrada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2e80001-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0012-4a00-9000-000000000012",
+      "name": "Entrada valida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"erro\": \"Requisicao invalida.\" } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "b2e80000-0013-4a00-9000-000000000013",
+      "name": "Responder 400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gera o token (32 caracteres hex, uso único, 24 h) e o link do bot.\nconst crypto = require('crypto');\n\n// Nome de usuário do bot, sem @.\nconst BOT_USERNAME = 'AgroFamilyAlertasBot';\nconst VALIDADE_HORAS = 24;\n\nconst entrada = $('Validar entrada').first().json;\nconst linhas = $input.all().map(i => i.json).filter(r => r && r.perfil_id === entrada.perfil_id);\nconst existe = linhas.length > 0;\nconst vinculado = linhas.some(r => r.vinculo_ativo === true && Boolean(r.telegram_chat_id));\n\nconst token = crypto.randomBytes(16).toString('hex');\nconst expiraEm = new Date(Date.now() + VALIDADE_HORAS * 60 * 60 * 1000).toISOString();\n\nreturn [{\n  json: {\n    ...entrada,\n    existe,\n    vinculado,\n    token,\n    expira_em: expiraEm,\n    link: `https://t.me/${BOT_USERNAME}?start=${token}`\n  }\n}];\n"
+      },
+      "id": "b2e80000-0017-4a00-9000-000000000017",
+      "name": "Montar token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Dnm2sFewpibnbOyt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "token": "={{ $('Montar token').first().json.token }}",
+            "perfil_id": "={{ $('Montar token').first().json.perfil_id }}",
+            "cidade": "={{ $('Montar token').first().json.cidade }}",
+            "estado": "={{ $('Montar token').first().json.estado }}",
+            "expira_em": "={{ $('Montar token').first().json.expira_em }}",
+            "usado": false
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0018-4a00-9000-000000000018",
+      "name": "[ARMAZENAMENTO] Salvar token",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -120
+      ],
+      "onError": "continueErrorOutput",
+      "notes": "Data Table vinculo_tokens.",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"link\": $('Montar token').first().json.link, \"expira_em\": $('Montar token').first().json.expira_em, \"vinculado\": $('Montar token').first().json.vinculado } }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "id": "b2e80000-0019-4a00-9000-000000000019",
+      "name": "Responder token",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"erro\": \"Nao foi possivel processar agora. Tente novamente.\" } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "b2e80000-0020-4a00-9000-000000000020",
+      "name": "Responder 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "b2e80000-0030-4a00-9000-000000000030",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        800
+      ],
+      "webhookId": "7d0b1c52-3e0a-4c4f-8a51-2f9b6f0c2a02",
+      "credentials": {
+        "telegramApi": {
+          "id": "EXEMPLO_ID_TELEGRAM",
+          "name": "Agro Family - Telegram Bot"
+        }
+      },
+      "notes": "Recebe as mensagens do bot. Só um workflow pode usar o webhook do bot."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lê /start TOKEN e /parar. O resto vira 'ignorar'.\nconst msg = $input.first().json.message || {};\nconst texto = typeof msg.text === 'string' ? msg.text.trim() : '';\nconst chat = msg.chat || {};\nconst de = msg.from || {};\n\nlet acao = 'ignorar';\nlet token = '';\n\nconst m = texto.match(/^\\/start(?:@\\w+)?\\s+(\\S+)$/);\nif (m) {\n  token = m[1];\n  acao = /^[A-Za-z0-9]{8,64}$/.test(token) ? 'vincular' : 'link_invalido';\n} else if (/^\\/start(?:@\\w+)?$/.test(texto)) {\n  acao = 'link_invalido';\n} else if (/^\\/parar(?:@\\w+)?$/.test(texto)) {\n  acao = 'parar';\n}\n\nreturn [{\n  json: {\n    acao,\n    token,\n    chat_id: chat.id !== undefined ? String(chat.id) : '',\n    from_id: de.id !== undefined ? String(de.id) : '',\n    username: de.username || '',\n    agora: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "b2e80000-0031-4a00-9000-000000000031",
+      "name": "Interpretar mensagem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2e80003-0000-4000-8000-000000000003",
+                    "leftValue": "={{ $json.acao }}",
+                    "rightValue": "vincular",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "vincular"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2e80004-0000-4000-8000-000000000004",
+                    "leftValue": "={{ $json.acao }}",
+                    "rightValue": "parar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "parar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b2e80005-0000-4000-8000-000000000005",
+                    "leftValue": "={{ $json.acao }}",
+                    "rightValue": "link_invalido",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "link_invalido"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0032-4a00-9000-000000000032",
+      "name": "Rotear comando",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        800
+      ],
+      "notes": "Outras mensagens são ignoradas."
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Dnm2sFewpibnbOyt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token",
+              "condition": "eq",
+              "keyValue": "={{ $json.token }}"
+            }
+          ]
+        }
+      },
+      "id": "b2e80000-0033-4a00-9000-000000000033",
+      "name": "[ARMAZENAMENTO] Buscar token",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        680,
+        640
+      ],
+      "alwaysOutputData": true,
+      "notes": "Vazio = token não existe."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Confere se o token existe, não foi usado e não expirou.\nconst entrada = $('Interpretar mensagem').first().json;\nconst linhas = $input.all().map(i => i.json).filter(r => r && r.token === entrada.token);\n\nlet valido = false;\nlet motivo = 'inexistente';\nlet dados = {};\n\nif (linhas.length === 1) {\n  const r = linhas[0];\n  const usado = r.usado === true || r.usado === 'true' || r.usado === 1;\n  const expira = Date.parse(r.expira_em);\n  if (usado) {\n    motivo = 'usado';\n  } else if (!Number.isFinite(expira) || expira <= Date.now()) {\n    motivo = 'expirado';\n  } else {\n    valido = true;\n    motivo = 'ok';\n    dados = { perfil_id: String(r.perfil_id), cidade: String(r.cidade || ''), estado: String(r.estado || '') };\n  }\n} else if (linhas.length > 1) {\n  motivo = 'duplicado';\n}\n\nreturn [{ json: { ...entrada, valido, motivo, ...dados } }];\n"
+      },
+      "id": "b2e80000-0034-4a00-9000-000000000034",
+      "name": "Validar token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2e80006-0000-4000-8000-000000000006",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0035-4a00-9000-000000000035",
+      "name": "Token valido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Dnm2sFewpibnbOyt"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token",
+              "condition": "eq",
+              "keyValue": "={{ $json.token }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "usado": true
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0036-4a00-9000-000000000036",
+      "name": "[ARMAZENAMENTO] Marcar token usado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        560
+      ],
+      "notes": "Marca antes de gravar o perfil, para o token não ser reutilizado."
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Interpretar mensagem').first().json.chat_id }}",
+        "text": "={{ 'Pronto! Vamos avisar sobre alertas do tempo para ' + $('Validar token').first().json.cidade + (($('Validar token').first().json.estado) ? ' (' + $('Validar token').first().json.estado + ')' : '') + '. Para parar, envie /parar.' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b2e80000-0041-4a00-9000-000000000041",
+      "name": "Confirmar vinculo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        560
+      ],
+      "webhookId": "7d0b1c52-3e0a-4c4f-8a51-2f9b6f0c2a03",
+      "credentials": {
+        "telegramApi": {
+          "id": "EXEMPLO_ID_TELEGRAM",
+          "name": "Agro Family - Telegram Bot"
+        }
+      },
+      "notes": "Confirma o vínculo ao produtor."
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Interpretar mensagem').first().json.chat_id }}",
+        "text": "Este link e invalido ou expirou. Peca um novo link no app.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b2e80000-0042-4a00-9000-000000000042",
+      "name": "Responder link invalido (DESATIVADO)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        900
+      ],
+      "disabled": true,
+      "webhookId": "7d0b1c52-3e0a-4c4f-8a51-2f9b6f0c2a04",
+      "credentials": {
+        "telegramApi": {
+          "id": "EXEMPLO_ID_TELEGRAM",
+          "name": "Agro Family - Telegram Bot"
+        }
+      },
+      "notes": "Mesma mensagem para token inexistente, usado, expirado ou inválido."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0pXKpTdEhfgP7Cwn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telegram_chat_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_chat_id": "",
+            "vinculo_ativo": false,
+            "data_desvinculo": "={{ $json.agora }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0043-4a00-9000-000000000043",
+      "name": "[ARMAZENAMENTO] Desativar perfil",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        680,
+        1000
+      ],
+      "alwaysOutputData": true,
+      "notes": "Limpa o chat_id e desativa o perfil."
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Interpretar mensagem').first().json.chat_id }}",
+        "text": "Vinculo removido. Voce nao vai mais receber alertas por aqui. Para voltar, conecte de novo pelo app.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b2e80000-0044-4a00-9000-000000000044",
+      "name": "Confirmar desvinculo (DESATIVADO)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        1100
+      ],
+      "disabled": true,
+      "webhookId": "7d0b1c52-3e0a-4c4f-8a51-2f9b6f0c2a05",
+      "credentials": {
+        "telegramApi": {
+          "id": "EXEMPLO_ID_TELEGRAM",
+          "name": "Agro Family - Telegram Bot"
+        }
+      },
+      "notes": "Confirma o /parar."
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0pXKpTdEhfgP7Cwn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "perfil_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.perfil_id }}"
+            }
+          ]
+        }
+      },
+      "id": "b2e80000-0050-4a00-9000-000000000050",
+      "name": "[ARMAZENAMENTO] Buscar perfil do pedido",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -120
+      ],
+      "alwaysOutputData": true,
+      "notes": "Vazio = perfil novo."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2e80008-0000-4000-8000-000000000008",
+              "leftValue": "={{ $json.existe }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0051-4a00-9000-000000000051",
+      "name": "Perfil ja existe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0pXKpTdEhfgP7Cwn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "perfil_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Montar token').first().json.perfil_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "cidade": "={{ $('Montar token').first().json.cidade }}",
+            "estado": "={{ $('Montar token').first().json.estado }}",
+            "latitude": "={{ $('Montar token').first().json.latitude }}",
+            "longitude": "={{ $('Montar token').first().json.longitude }}",
+            "tipos": "={{ $('Montar token').first().json.tipos }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0052-4a00-9000-000000000052",
+      "name": "[ARMAZENAMENTO] Atualizar preferencias",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        -220
+      ],
+      "notes": "Perfil existente: atualiza cidade, coordenadas e tipos."
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0pXKpTdEhfgP7Cwn"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "perfil_id": "={{ $('Montar token').first().json.perfil_id }}",
+            "cidade": "={{ $('Montar token').first().json.cidade }}",
+            "estado": "={{ $('Montar token').first().json.estado }}",
+            "latitude": "={{ $('Montar token').first().json.latitude }}",
+            "longitude": "={{ $('Montar token').first().json.longitude }}",
+            "tipos": "={{ $('Montar token').first().json.tipos }}",
+            "telegram_chat_id": "",
+            "vinculo_ativo": false
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0053-4a00-9000-000000000053",
+      "name": "[ARMAZENAMENTO] Criar perfil",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        -20
+      ],
+      "notes": "Perfil novo, ainda sem Telegram."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0pXKpTdEhfgP7Cwn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telegram_chat_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Validar token').first().json.chat_id }}"
+            },
+            {
+              "keyName": "perfil_id",
+              "condition": "neq",
+              "keyValue": "={{ $('Validar token').first().json.perfil_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_chat_id": "",
+            "vinculo_ativo": false,
+            "data_desvinculo": "={{ $('Validar token').first().json.agora }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0054-4a00-9000-000000000054",
+      "name": "[ARMAZENAMENTO] Desativar outros perfis do chat",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        560
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "notes": "Se o mesmo Telegram estava em outro perfil, desliga o antigo."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0pXKpTdEhfgP7Cwn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "perfil_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Validar token').first().json.perfil_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_chat_id": "={{ $('Validar token').first().json.chat_id }}",
+            "telegram_user_id": "={{ $('Validar token').first().json.from_id }}",
+            "telegram_username": "={{ $('Validar token').first().json.username }}",
+            "data_vinculo": "={{ $('Validar token').first().json.agora }}",
+            "vinculo_ativo": true
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b2e80000-0039-4a00-9000-000000000039",
+      "name": "[ARMAZENAMENTO] Ativar vinculo no perfil",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        560
+      ],
+      "notes": "Liga o chat_id ao perfil.",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Webhook - Iniciar vinculo": {
+      "main": [
+        [
+          {
+            "node": "Validar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar entrada": {
+      "main": [
+        [
+          {
+            "node": "Entrada valida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada valida?": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Buscar perfil do pedido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar token": {
+      "main": [
+        [
+          {
+            "node": "Perfil ja existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Salvar token": {
+      "main": [
+        [
+          {
+            "node": "Responder token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Interpretar mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar mensagem": {
+      "main": [
+        [
+          {
+            "node": "Rotear comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rotear comando": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Buscar token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "[ARMAZENAMENTO] Desativar perfil",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder link invalido (DESATIVADO)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Buscar token": {
+      "main": [
+        [
+          {
+            "node": "Validar token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar token": {
+      "main": [
+        [
+          {
+            "node": "Token valido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token valido?": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Marcar token usado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder link invalido (DESATIVADO)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Marcar token usado": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Desativar outros perfis do chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Desativar perfil": {
+      "main": [
+        [
+          {
+            "node": "Confirmar desvinculo (DESATIVADO)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Buscar perfil do pedido": {
+      "main": [
+        [
+          {
+            "node": "Montar token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perfil ja existe?": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Atualizar preferencias",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "[ARMAZENAMENTO] Criar perfil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Atualizar preferencias": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Salvar token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Criar perfil": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Salvar token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Desativar outros perfis do chat": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Ativar vinculo no perfil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Ativar vinculo no perfil": {
+      "main": [
+        [
+          {
+            "node": "Confirmar vinculo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "pinData": {},
+  "active": false
+}
