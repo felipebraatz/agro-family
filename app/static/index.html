@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agro Family</title>
+  <script>
+    // Para onde ir depois de escolher (só caminhos deste app).
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const voltar = params.get("voltar") || "";
+      window.DESTINO = /^\/[a-z]*$/.test(voltar) && voltar !== "/" ? voltar : "/menu";
+      // Cidade já salva: pula direto para o app, a menos que a pessoa queira trocar.
+      if (!params.has("trocar")) {
+        try {
+          const local = JSON.parse(localStorage.getItem("agrofamily.local"));
+          if (local && local.lat !== undefined) location.replace(window.DESTINO);
+        } catch (e) { /* sem cidade salva */ }
+      }
+    })();
+  </script>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="icon" href="/imagens/logo-icone.png">
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    h1 { font-size: 1.9em; margin-top: 0; text-align: center; }
+    main { max-width: 480px; padding: 40px 20px 220px; }
+    /* A logo cresce do chão, como uma planta */
+    .logo-capa { display: block; width: min(320px, 82%); height: auto; margin: 0 auto 12px; animation: cresce 1.3s cubic-bezier(.2,.8,.2,1) backwards; }
+    :root[data-tema="escuro"] .logo-capa { background: #eef3ee; padding: 18px 24px; border-radius: 22px; width: min(340px, 86%); }
+    @keyframes cresce { from { clip-path: inset(100% 0 0 0); transform: translateY(16px); } to { clip-path: inset(0); } }
+    h1 { animation: sobe 0.8s ease-out 0.6s backwards; }
+    .painel { animation: sobe 0.8s ease-out 0.8s backwards; }
+    @keyframes sobe { from { opacity: 0; transform: translateY(14px); } }
+    /* Colinas de plantio no pé da página, em movimento lento */
+    .campo-base { position: fixed; left: 0; bottom: 0; width: 100%; height: clamp(120px, 22vw, 210px); z-index: -1; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <img class="campo-base so-claro" src="/imagens/campo-base.svg" alt="">
+  <img class="campo-base so-escuro" src="/imagens/campo-base-escuro.svg" alt="">
+  <main>
+    <img class="logo-capa" src="/imagens/logo.png" alt="W-Team Agro Family" width="560" height="536">
+
+    <h1>Onde fica a sua roça?</h1>
+
+    <section class="painel" aria-label="Escolher a cidade">
+      <label for="cidade">Digite e escolha a cidade</label>
+      <input id="cidade" type="text" placeholder="Ex.: Cuiabá" autocomplete="off">
+      <button id="btn-cidade" type="button">Continuar</button>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </main>
+
+  <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
+  <script>
+    const campoCidade = document.getElementById("cidade");
+    const statusEl = document.getElementById("status");
+
+    function seguir() { location.href = window.DESTINO; }
+
+    const campo = CampoCidade.montar(campoCidade, { aoEscolher: seguir });
+
+    function mostrarStatus(texto, erro) {
+      statusEl.textContent = texto;
+      statusEl.classList.toggle("erro", Boolean(erro));
+    }
+
+    // Botão Continuar: só segue com uma cidade escolhida na lista.
+    function continuar() {
+      if (campo.escolhido()) { seguir(); return; }
+      mostrarStatus("Escolha a cidade na lista que aparece enquanto você digita.", true);
+      campoCidade.focus();
+    }
+
+    // Ao voltar a digitar, some o aviso.
+    campoCidade.addEventListener("input", () => mostrarStatus(""));
+    document.getElementById("btn-cidade").addEventListener("click", continuar);
+    campoCidade.addEventListener("keydown", (e) => { if (e.key === "Enter") continuar(); });
+  </script>
+</body>
+</html>
