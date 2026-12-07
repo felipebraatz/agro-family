@@ -21,14 +21,6 @@ Depois abra:
 
 - http://127.0.0.1:8000 (escolha da cidade e, depois, o menu com chat, tempo e solo e venda)
 
-## Como testar
-
-```powershell
-pytest
-```
-
-Os testes não usam internet: todas as chamadas externas são simuladas.
-
 ## Análise exploratória do clima (EDA)
 
 ```powershell
@@ -50,15 +42,9 @@ app/
   chatbot.py       chat com o Gemini, só com dados do app
   ferramentas.py   dados que o chatbot pode usar
   static/          páginas mobile first (escolha da cidade, menu, chat, tempo e solo, vender)
-docs/              padrão de interface e registro de mudanças das telas
 notebooks/         EDA do clima
 dados/             planilhas brutas e limpas
-tests/             testes automatizados
 ```
-
-## Interface
-
-Antes de criar ou mudar uma tela, leia o [padrão de interface](docs/PADRAO-DE-INTERFACE.md). O que mudou nas telas fica em [docs/MUDANCAS-INTERFACE.md](docs/MUDANCAS-INTERFACE.md).
 
 ## Chaves e segredos
 
