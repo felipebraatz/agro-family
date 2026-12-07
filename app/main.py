@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 
 from app.chatbot import router as chat_router
 from app.clima import router as clima_router
+from app.config_alertas import router as alertas_router
 from app.precos import router as precos_router
 from app.solo import router as solo_router
 
@@ -32,6 +33,7 @@ app.include_router(clima_router)
 app.include_router(precos_router)
 app.include_router(solo_router)
 app.include_router(chat_router)
+app.include_router(alertas_router)
 
 
 @app.get("/", include_in_schema=False)
@@ -74,6 +76,12 @@ def pagina_chat() -> FileResponse:
 def pagina_vender() -> FileResponse:
     """Tela de comercialização: canais de venda, documentos e calculadora."""
     return FileResponse(STATIC_DIR / "vender.html")
+
+
+@app.get("/alertas", include_in_schema=False)
+def pagina_alertas() -> FileResponse:
+    """Tela para escolher os alertas do tempo e conectar o Telegram."""
+    return FileResponse(STATIC_DIR / "alertas.html")
 
 
 @app.get("/health", summary="Verifica se o app esta no ar")

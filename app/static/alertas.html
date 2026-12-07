@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agro Family - Alertas</title>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    /* Títulos e textos de apoio centralizados, como nas outras telas. */
+    main > h2, main > p { text-align: center; }
+
+    .checklist { display: grid; gap: 8px; }
+    .checklist label {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 64px;
+      padding: 10px 16px;
+      margin: 0;
+      font-weight: 600;
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .checklist label:has(input:checked) { border-color: var(--verde); background: var(--verde-suave); }
+    .checklist input { width: 28px; height: 28px; flex: none; margin: 0; accent-color: var(--verde); }
+    .checklist input:checked { animation: marcou 0.2s ease-out; }
+    @keyframes marcou { 50% { transform: scale(1.25); } }
+    .checklist small { display: block; font-size: 16px; font-weight: 400; color: var(--texto-suave); }
+
+    #btn-conectar { width: 100%; margin-top: 8px; }
+    #status-alertas { text-align: center; }
+
+    /* Link do Telegram: aparece depois de salvar, com o mesmo tamanho de um botão. */
+    .proximo-passo { text-align: center; }
+    .proximo-passo[hidden] { display: none; }
+    a.botao-link {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; min-height: 60px; padding: 12px 20px;
+      border-radius: 14px; background: var(--verde); color: var(--texto-botao);
+      font-weight: 700; text-decoration: none;
+    }
+    a.botao-link svg { width: 24px; height: 24px; flex: none; }
+    @media (hover: hover) { a.botao-link:hover { filter: brightness(1.08); } }
+    .proximo-passo p { margin: 12px 0 0; color: var(--texto-suave); }
+
+    .rodape { font-size: 16px; color: var(--texto-suave); margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-in">
+      <a class="topo-marca" href="/menu" aria-label="Agro Family: início">
+        <span>Agro Family</span>
+      </a>
+      <nav class="topo-nav" aria-label="Telas do app">
+        <a href="/menu">Início</a>
+        <a href="/chat">Assistente</a>
+        <a href="/tempo-e-solo">Tempo e solo</a>
+        <a href="/vender">Vender</a>
+        <a href="/alertas" aria-current="page">Alertas</a>
+      </nav>
+      <div id="faixa-cidade"></div>
+    </div>
+  </header>
+
+  <main class="estreito">
+
+    <!-- ===== Quais alertas ===== -->
+    <h2>Quais alertas você quer receber?</h2>
+    <p>Olhamos a previsão toda manhã e avisamos pelo Telegram quando houver risco.</p>
+    <div class="checklist" id="tipos" role="group" aria-label="Alertas do tempo">
+      <label><input type="checkbox" data-tipo="chuva_forte"> <span>Chuva forte <small>Mais de 50 mm em um dia</small></span></label>
+      <label><input type="checkbox" data-tipo="geada"> <span>Geada <small>Mínima abaixo de 3 °C</small></span></label>
+      <label><input type="checkbox" data-tipo="vento_forte"> <span>Vento forte <small>Rajadas acima de 60 km/h</small></span></label>
+    </div>
+
+    <!-- ===== Conectar ao Telegram ===== -->
+    <h2>Receber no Telegram</h2>
+    <p id="texto-cidade"></p>
+    <button id="btn-conectar" type="button">Conectar ao Telegram</button>
+    <div id="status-alertas" class="status" role="status" aria-live="polite"></div>
+
+    <div class="proximo-passo" id="proximo-passo" hidden>
+      <a class="botao-link" id="link-telegram" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 4.5 2.8 11.6c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.7 5.4c.3.9 1.4 1.1 2 .4l2.5-2.6 4.7 3.5c.7.5 1.7.1 1.9-.7L23 5.8c.2-1-.6-1.7-1.5-1.3z"/><path d="m8 14.5 9-6.5"/></svg>
+        <span>Abrir o Telegram</span>
+      </a>
+      <p>No Telegram, toque em <strong>Iniciar</strong>. O link vale 24 horas.</p>
+    </div>
+
+    <p class="rodape">Ao conectar, a sua cidade e os alertas escolhidos ficam guardados no nosso servidor. Não pedimos nome nem telefone. Para parar, envie /parar para o bot no Telegram.</p>
+    <p class="rodape">A previsão é uma estimativa. Procure um técnico antes de plantar, colher ou aplicar qualquer produto.</p>
+  </main>
+
+  <script src="/cidade.js"></script>
+  <script>
+    const CHAVE_ALERTAS = "agrofamily.alertas";
+    const TIPOS_PADRAO = ["chuva_forte", "geada", "vento_forte"];
+
+    const caixas = Array.from(document.querySelectorAll("#tipos input"));
+    const botao = document.getElementById("btn-conectar");
+    const status = document.getElementById("status-alertas");
+    const proximo = document.getElementById("proximo-passo");
+    const linkTelegram = document.getElementById("link-telegram");
+    const textoCidade = document.getElementById("texto-cidade");
+
+    function lerAlertas() {
+      try { return JSON.parse(localStorage.getItem(CHAVE_ALERTAS)) || {}; } catch (e) { return {}; }
+    }
+    function salvarAlertas(dados) {
+      try { localStorage.setItem(CHAVE_ALERTAS, JSON.stringify(dados)); } catch (e) { /* sem problema */ }
+    }
+
+    // Código aleatório que identifica este celular, sem nome nem telefone.
+    // getRandomValues funciona também fora de https (ex.: app aberto pelo IP da rede).
+    function novoPerfil() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    let alertas = lerAlertas();
+    if (!alertas.perfil_id) {
+      alertas = { perfil_id: novoPerfil(), tipos: TIPOS_PADRAO, conectado: false };
+      salvarAlertas(alertas);
+    }
+    caixas.forEach((c) => { c.checked = (alertas.tipos || TIPOS_PADRAO).includes(c.dataset.tipo); });
+
+    function tiposMarcados() { return caixas.filter((c) => c.checked).map((c) => c.dataset.tipo); }
+
+    function mostrarEstado() {
+      const local = CampoCidade.lerLocal();
+      const nome = CampoCidade.rotulo(local) || "a sua cidade";
+      textoCidade.textContent = "Os alertas serão sobre " + nome + ".";
+      botao.textContent = alertas.conectado ? "Salvar mudanças" : "Conectar ao Telegram";
+    }
+
+    function avisar(texto, erro) {
+      status.textContent = texto;
+      status.classList.toggle("erro", Boolean(erro));
+    }
+
+    caixas.forEach((c) => c.addEventListener("change", () => {
+      alertas.tipos = tiposMarcados();
+      salvarAlertas(alertas);
+      if (alertas.conectado) avisar("Toque em Salvar mudanças para valer no Telegram.");
+    }));
+
+    botao.addEventListener("click", async () => {
+      const local = CampoCidade.lerLocal();
+      const tipos = tiposMarcados();
+      if (!tipos.length) { avisar("Escolha pelo menos um alerta.", true); return; }
+      if (!local) { CampoCidade.exigirLocal(); return; }
+
+      botao.disabled = true;
+      proximo.hidden = true;
+      avisar("Salvando...");
+      try {
+        const resposta = await fetch("/api/alertas/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            perfil_id: alertas.perfil_id,
+            cidade: local.cidade || local.nome,
+            uf: local.uf || null,
+            latitude: local.lat,
+            longitude: local.lon,
+            tipos,
+          }),
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        if (!resposta.ok) {
+          avisar(typeof dados.detail === "string" ? dados.detail : "Não foi possível salvar agora. Tente de novo.", true);
+          return;
+        }
+        alertas.tipos = tipos;
+        alertas.conectado = dados.vinculado;
+        salvarAlertas(alertas);
+        mostrarEstado();
+        botao.classList.toggle("secundario", !dados.vinculado);
+        if (dados.vinculado) {
+          avisar("Pronto! Seu Telegram já está conectado e as mudanças foram salvas.");
+        } else {
+          avisar("Falta um passo:");
+          linkTelegram.href = dados.link;
+          proximo.hidden = false;
+          botao.textContent = "Gerar outro link";
+        }
+      } catch (e) {
+        avisar("Sem conexão. Verifique o sinal e tente de novo.", true);
+      } finally {
+        botao.disabled = false;
+      }
+    });
+
+    CampoCidade.mostrarFaixa(document.getElementById("faixa-cidade"), () => {
+      mostrarEstado();
+      if (alertas.conectado) avisar("Toque em Salvar mudanças para os alertas seguirem a nova cidade.");
+    });
+    if (CampoCidade.exigirLocal()) mostrarEstado();
+  </script>
+</body>
+</html>
