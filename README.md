@@ -26,7 +26,7 @@ A chuva prevista e as temperaturas máxima e mínima dos próximos 7 dias indica
 
 ### Como proteger a privacidade na localização?
 
-Sem conta, a localização só é pedida quando a pessoa clica no botão. As coordenadas são arredondadas para 2 casas (cerca de 1 km) e não são salvas. Não há cadastro nem coleta de dados pessoais. Com a conta opcional prevista na ideia, a conta guardaria nome, senha e cidade; a senha seria guardada como hash scrypt, um código que não permite ler a senha original.
+Sem conta. A cidade é escolhida pelo nome e fica só no celular. O app nunca pede a localização do aparelho. As coordenadas da cidade são arredondadas para 2 casas (cerca de 1 km) e não são guardadas no servidor. Não há cadastro nem coleta de dados pessoais. Com a conta opcional prevista na ideia, a conta guardaria nome, senha e cidade; a senha seria guardada como hash scrypt, um código que não permite ler a senha original.
 
 ### Como transformar números em orientação?
 
