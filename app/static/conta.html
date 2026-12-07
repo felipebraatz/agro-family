@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agro Family - Minha conta</title>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="icon" href="/imagens/logo-icone.png">
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    main > h1, main > p.lead { text-align: center; }
+    .painel h2 { margin-top: 0; }
+    .painel label { margin-top: 12px; }
+    .painel label:first-of-type { margin-top: 0; }
+    .ajuda { font-size: 17px; color: var(--texto-suave); margin: 6px 0 0; }
+    .status:empty { margin: 0; min-height: 0; }
+    .status.ok { color: var(--verde); }
+
+    /* Cada parte aparece devagar quando a tela troca (só transform e opacity). */
+    .vista:not([hidden]) { animation: aparece 0.3s ease-out; }
+    @keyframes aparece { from { opacity: 0; transform: translateY(10px); } }
+
+    .dados { margin: 0; }
+    .dados dt { font-size: 16px; font-weight: 700; color: var(--texto-suave); }
+    .dados dd { margin: 0 0 12px; font-weight: 600; overflow-wrap: anywhere; }
+
+    #lista-culturas { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+    #lista-culturas li {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 56px; padding: 6px 6px 6px 16px;
+      border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo);
+    }
+    #lista-culturas li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    #lista-culturas li small { display: block; font-size: 16px; color: var(--texto-suave); }
+    #lista-culturas button { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; font-size: 16px; }
+    .vazio { color: var(--texto-suave); }
+
+    button.perigo { background: transparent; color: var(--erro); border-color: var(--erro); }
+    @media (hover: hover) { button.perigo:hover:not(:disabled) { background: var(--terra-suave) !important; } }
+    .painel-perigo { border-color: var(--erro); }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-in">
+      <a class="topo-marca" href="/menu" aria-label="Agro Family: início">
+        <img src="/imagens/logo-icone.png" alt="" width="116" height="110">
+        <span>Agro Family</span>
+      </a>
+      <nav class="topo-nav" aria-label="Telas do app">
+        <a href="/menu">Início</a>
+        <a href="/chat">Assistente</a>
+        <a href="/tempo-e-solo">Tempo e solo</a>
+        <a href="/vender">Vender</a>
+      </nav>
+      <div id="faixa-cidade"></div>
+    </div>
+  </header>
+
+  <main class="estreito">
+    <h1>Minha conta</h1>
+    <p id="status-geral" class="status" role="status" aria-live="polite">Carregando...</p>
+
+    <!-- ===== Sem conta: criar ou entrar ===== -->
+    <div id="vista-sem-conta" class="vista" hidden>
+      <p class="lead">A sua cidade já fica salva neste celular. Crie uma conta só se quiser usar o app em outros aparelhos.</p>
+
+      <form id="form-entrar" class="painel" novalidate>
+        <h2>Entrar</h2>
+        <label for="entrar-usuario">Usuário</label>
+        <input id="entrar-usuario" type="text" autocomplete="username" autocapitalize="none" placeholder=" " required>
+        <label for="entrar-senha">Senha</label>
+        <input id="entrar-senha" type="password" autocomplete="current-password" placeholder=" " required>
+        <button type="submit">Entrar</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <form id="form-cadastro" class="painel" novalidate>
+        <h2>Criar conta</h2>
+        <label for="cadastro-usuario">Escolha um usuário</label>
+        <input id="cadastro-usuario" type="text" autocomplete="username" autocapitalize="none" placeholder=" " required>
+        <label for="cadastro-senha">Escolha uma senha</label>
+        <input id="cadastro-senha" type="password" autocomplete="new-password" placeholder=" " required>
+        <p class="ajuda">Usuário com pelo menos 3 letras e senha com pelo menos 6. Guarde a senha: ela serve para entrar em outro aparelho.</p>
+        <button type="submit">Criar conta</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <!-- ===== Com conta ===== -->
+    <div id="vista-conta" class="vista" hidden>
+      <section class="painel" aria-labelledby="titulo-dados">
+        <h2 id="titulo-dados">Seus dados</h2>
+        <dl class="dados">
+          <dt>Usuário</dt>
+          <dd id="mostra-usuario"></dd>
+          <dt>Cidade da conta</dt>
+          <dd id="mostra-cidade"></dd>
+        </dl>
+        <label for="conta-cidade">Trocar a cidade</label>
+        <input id="conta-cidade" type="text" placeholder="Ex.: Cuiabá">
+        <p class="ajuda">Digite e escolha a cidade na lista. Ela fica salva na conta e neste celular.</p>
+        <p id="status-cidade" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="painel" aria-labelledby="titulo-culturas">
+        <h2 id="titulo-culturas">Minhas culturas</h2>
+        <ul id="lista-culturas"></ul>
+        <form id="form-cultura" novalidate>
+          <label for="cultura-nome">O que você planta</label>
+          <input id="cultura-nome" type="text" placeholder="Ex.: Milho" required>
+          <label for="cultura-area">Área em hectares (se souber)</label>
+          <input id="cultura-area" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 2">
+          <button type="submit">Adicionar cultura</button>
+        </form>
+        <p id="status-culturas" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <form id="form-senha" class="painel" novalidate>
+        <h2>Trocar a senha</h2>
+        <label for="senha-atual">Senha de agora</label>
+        <input id="senha-atual" type="password" autocomplete="current-password" placeholder=" " required>
+        <label for="senha-nova">Senha nova</label>
+        <input id="senha-nova" type="password" autocomplete="new-password" placeholder=" " required>
+        <button type="submit">Trocar a senha</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="painel" aria-labelledby="titulo-sair">
+        <h2 id="titulo-sair">Sair</h2>
+        <p>A cidade continua salva neste celular.</p>
+        <button id="btn-sair" type="button" class="secundario">Sair da conta</button>
+      </section>
+
+      <form id="form-excluir" class="painel painel-perigo" novalidate>
+        <h2>Excluir a conta</h2>
+        <p>Apaga a conta e as culturas para sempre. Não dá para desfazer.</p>
+        <label for="excluir-senha">Digite a sua senha para confirmar</label>
+        <input id="excluir-senha" type="password" autocomplete="current-password" placeholder=" " required>
+        <button type="submit" class="perigo">Excluir a conta</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
+  <script src="/conta.js"></script>
+</body>
+</html>

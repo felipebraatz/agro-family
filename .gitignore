@@ -12,3 +12,6 @@ venv/
 
 # Cache de respostas do SoilGrids (regenerado sozinho)
 dados/cache_solo/
+
+# Banco das contas (usuarios, culturas, sessoes)
+dados/*.sqlite3

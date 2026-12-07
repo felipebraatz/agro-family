@@ -44,6 +44,7 @@
     .cartoes a:nth-child(1) { animation-delay: 0.7s; }
     .cartoes a:nth-child(2) { animation-delay: 0.82s; }
     .cartoes a:nth-child(3) { animation-delay: 0.94s; }
+    .cartoes a:nth-child(4) { animation-delay: 1.06s; }
     @keyframes brota { from { opacity: 0; transform: translateY(30px) scaleY(0.9); } }
     .cartoes a::before {
       content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 4px;
@@ -68,7 +69,7 @@
       .hero-in { padding: 40px 20px 150px; }
       .hero-logo { width: 310px; }
       main { margin-top: -56px; }
-      .cartoes { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+      .cartoes { grid-template-columns: repeat(2, 1fr); gap: 20px; }
       .cartoes a { flex-direction: column; align-items: flex-start; min-height: 210px; padding: 26px; }
       .cartoes a > span:last-child { flex: none; }
       .cartoes a::after { margin-top: auto; align-self: flex-end; }
@@ -114,6 +115,10 @@
       <a href="/vender">
         <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h17l-1.6 9.1a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6L3.5 9.5z"/><path d="M8 9.5 11 4M16 9.5 13 4"/><path d="M9 13.5v3M15 13.5v3"/></svg></span>
         <span><strong>Vender</strong>Onde vender, documentos e quanto vale a produção.</span>
+      </a>
+      <a href="/conta">
+        <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
+        <span><strong>Minha conta</strong>Use o app em outro aparelho e guarde suas culturas.</span>
       </a>
     </nav>
   </main>
