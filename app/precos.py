@@ -1,6 +1,6 @@
 """Preços de atacado das Ceasas (Conab Prohort) e calculadora de valor.
 
-Lê dados/limpos/precos.csv, gerado por scripts/limpar_precos.py.
+Lê dados/limpos/precos.csv, com os preços médios mensais por Ceasa.
 Enquanto a planilha real da Conab não for baixada, o arquivo vem do EXEMPLO
 dados/brutos/precos_exemplo.csv (valores inventados, só para teste).
 
@@ -10,11 +10,18 @@ Rotas:
 """
 
 import csv
+import re
+import unicodedata
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
 
-from scripts.limpar_precos import padronizar
+
+def padronizar(texto) -> str:
+    """'  Abóbora  SÃO ' -> 'abobora sao'."""
+    sem_acento = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"\s+", " ", sem_acento).strip().lower()
+
 
 ARQUIVO_PRECOS = Path(__file__).resolve().parent.parent / "dados" / "limpos" / "precos.csv"
 FATOR_KG = {"kg": 1.0, "t": 1000.0}

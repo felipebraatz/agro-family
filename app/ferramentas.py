@@ -8,9 +8,8 @@ from datetime import date
 
 from app.alertas import LIMITE_CHUVA_MM, LIMITE_GEADA_C, LIMITE_RAJADA_KMH, gerar_alertas
 from app.clima import buscar_previsao
-from app.precos import PrecosIndisponiveis, calcular_valor, listar_produtos
+from app.precos import PrecosIndisponiveis, calcular_valor, listar_produtos, padronizar
 from app.solo import buscar_solo
-from scripts.limpar_precos import padronizar
 
 # Guia de venda: só fatos com fonte oficial (mesmo conteúdo da tela /vender).
 GUIA_VENDA = {

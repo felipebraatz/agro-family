@@ -33,10 +33,9 @@ Os testes não usam internet: todas as chamadas externas são simuladas.
 
 ```powershell
 pip install -r requirements-eda.txt
-python -m scripts.baixar_historico --lat -15.60 --lon -56.10 --cidade cuiaba
 ```
 
-Depois abra `notebooks/eda_clima.ipynb` e rode tudo.
+Os dados de Cuiabá já estão em `dados/brutos/historico_cuiaba.csv`. Depois abra `notebooks/eda_clima.ipynb` e rode tudo.
 
 ## Estrutura
 
@@ -52,7 +51,6 @@ app/
   ferramentas.py   dados que o chatbot pode usar
   static/          páginas mobile first (escolha da cidade, menu, chat, tempo e solo, vender)
 docs/              padrão de interface e registro de mudanças das telas
-scripts/           limpeza de preços, alertas e download do histórico
 notebooks/         EDA do clima
 dados/             planilhas brutas e limpas
 tests/             testes automatizados

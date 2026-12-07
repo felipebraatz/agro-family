@@ -1,7 +1,6 @@
 """Envio de mensagem pelo Telegram (Bot API).
 
-No MVP este envio NÃO é chamado no fluxo do app. Só roda pelo script
-`scripts/checar_alertas.py --enviar`. Os testes usam rede simulada.
+No MVP este envio NÃO é chamado no fluxo do app. Os testes usam rede simulada.
 """
 
 import httpx
