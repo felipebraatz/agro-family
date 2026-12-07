@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.chatbot import router as chat_router
 from app.clima import router as clima_router
@@ -32,6 +33,8 @@ app.include_router(clima_router)
 app.include_router(precos_router)
 app.include_router(solo_router)
 app.include_router(chat_router)
+# Imagens do site (logo): tudo que estiver em static/imagens fica em /imagens/...
+app.mount("/imagens", StaticFiles(directory=STATIC_DIR / "imagens"), name="imagens")
 
 
 @app.get("/", include_in_schema=False)
@@ -56,6 +59,12 @@ def estilo() -> FileResponse:
 def script_cidade() -> FileResponse:
     """Campo de cidade com sugestões, usado pelas telas."""
     return FileResponse(STATIC_DIR / "cidade.js", media_type="text/javascript")
+
+
+@app.get("/efeitos.js", include_in_schema=False)
+def script_efeitos() -> FileResponse:
+    """Efeitos de toque compartilhados pelas telas."""
+    return FileResponse(STATIC_DIR / "efeitos.js", media_type="text/javascript")
 
 
 @app.get("/tempo-e-solo", include_in_schema=False)
