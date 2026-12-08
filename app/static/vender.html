@@ -8,6 +8,7 @@
     // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
     try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
     try { var anim = localStorage.getItem("agrofamily.animacoes"); if (anim === "ligadas" || anim === "desligadas") document.documentElement.dataset.animacoes = anim; } catch (e) { /* sem problema */ }
+    try { if (localStorage.getItem("agrofamily.texto") === "maior") document.documentElement.dataset.texto = "maior"; if (localStorage.getItem("agrofamily.contraste") === "alto") document.documentElement.dataset.contraste = "alto"; } catch (e) { /* sem problema */ }
   </script>
   <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
   <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
@@ -221,6 +222,7 @@
 
   <script src="/cidade.js"></script>
   <script src="/efeitos.js"></script>
+  <script src="/acessibilidade.js" defer></script>
   <script>
     // ---------- Checklist no localStorage ----------
     const CHAVE_CHECKLIST = "agrofamily.documentos";

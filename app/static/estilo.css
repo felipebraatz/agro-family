@@ -541,3 +541,78 @@ button.janela-fechar {
 .animacoes-config { margin-top: 18px; }
 .animacoes-config h2 { margin: 0 0 4px; font-size: 1.1em; }
 .animacoes-config p { margin: 0 0 12px; color: var(--texto-suave); }
+
+/* ---------- Faixa de ondas (início e menu) ----------
+   As camadas andam devagar para os lados e sobem e descem um pouco, como mar.
+   Cada camada tem duas cópias lado a lado, então andar 1440 fecha o ciclo sem emenda.
+   Quando as animações estão desligadas, a regra acima para tudo e a faixa fica parada. */
+.mar { display: block; pointer-events: none; }
+.mar .c0 { fill: var(--m0); }
+.mar .c1 { fill: var(--m1); }
+.mar .c2 { fill: var(--m2); }
+.mar .c3 { fill: var(--m3); }
+.mar .vai, .mar .volta { animation: mar-anda var(--tempo, 40s) linear infinite; }
+.mar .volta { animation-direction: reverse; }
+.mar .sobe { animation: mar-sobe var(--balanco, 6s) ease-in-out infinite alternate; }
+@keyframes mar-anda { to { transform: translateX(-1440px); } }
+@keyframes mar-sobe { to { transform: translateY(7px); } }
+
+/* ---------- Acessibilidade: texto maior e contraste alto (escolhas do botão flutuante) ---------- */
+:root[data-texto="maior"] { font-size: 125%; }
+:root[data-contraste="alto"] {
+  --fundo: #ffffff;
+  --superficie: #ffffff;
+  --texto: #000000;
+  --texto-suave: #1f2a24;
+  --borda: #4a4a4a;
+  --borda-forte: #000000;
+  --verde-escuro: #0b2a19;
+  --verde: #0f4a28;
+  --verde-suave: #d9efdf;
+  --foco: #000000;
+}
+:root[data-contraste="alto"][data-tema="escuro"] {
+  --fundo: #000000;
+  --superficie: #0a0a0a;
+  --texto: #ffffff;
+  --texto-suave: #e6efe8;
+  --borda: #b5c2b9;
+  --borda-forte: #ffffff;
+  --verde-escuro: #ffffff;
+  --verde: #b8f0c6;
+  --verde-suave: #16301f;
+  --foco: #ffffff;
+}
+:root[data-contraste="alto"] body { background: var(--fundo); }
+:root[data-contraste="alto"] .painel, :root[data-contraste="alto"] .cartao { border-width: 2px; border-color: var(--borda-forte); }
+
+/* ---------- Botão de acessibilidade (criado por /acessibilidade.js) ---------- */
+button.acess-botao {
+  position: fixed;
+  right: 12px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--superficie);
+  background: var(--verde);
+  color: var(--texto-botao);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  touch-action: none;
+  cursor: grab;
+}
+button.acess-botao svg { width: 30px; height: 30px; }
+button.acess-botao.arrastando { cursor: grabbing; transform: scale(1.06); }
+@media (min-width: 800px) { button.acess-botao { bottom: 24px; } }
+.acess-painel { width: min(380px, calc(100vw - 20px)); }
+.acess-painel .janela-corpo h3 { margin: 16px 0 8px; color: var(--verde-escuro); }
+.acess-painel .janela-corpo h3:first-child { margin-top: 0; }
+.acess-painel .escolha button { min-height: 48px; padding: 0 6px; font-size: 1em; overflow-wrap: normal; }
+.acess-painel .acoes { flex: none; display: flex; gap: 10px; margin-top: 16px; }
+.acess-painel .acoes button { flex: 1; min-height: 48px; margin-top: 0; }

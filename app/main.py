@@ -73,6 +73,12 @@ def script_efeitos() -> FileResponse:
     return FileResponse(STATIC_DIR / "efeitos.js", media_type="text/javascript")
 
 
+@app.get("/acessibilidade.js", include_in_schema=False)
+def script_acessibilidade() -> FileResponse:
+    """Botão de acessibilidade (animações, texto e contraste) presente em todas as telas."""
+    return FileResponse(STATIC_DIR / "acessibilidade.js", media_type="text/javascript")
+
+
 @app.get("/tempo-e-solo", include_in_schema=False)
 def pagina_tempo_e_solo() -> FileResponse:
     """Tela que junta a previsão da semana e o solo da região."""

@@ -8,6 +8,7 @@
     // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
     try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
     try { var anim = localStorage.getItem("agrofamily.animacoes"); if (anim === "ligadas" || anim === "desligadas") document.documentElement.dataset.animacoes = anim; } catch (e) { /* sem problema */ }
+    try { if (localStorage.getItem("agrofamily.texto") === "maior") document.documentElement.dataset.texto = "maior"; if (localStorage.getItem("agrofamily.contraste") === "alto") document.documentElement.dataset.contraste = "alto"; } catch (e) { /* sem problema */ }
   </script>
   <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
   <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
@@ -20,7 +21,8 @@
       background: radial-gradient(circle, rgba(111, 174, 122, 0.3), transparent 68%);
       animation: nasce 2.6s cubic-bezier(.2,.7,.2,1) backwards;
     }
-    .campo { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(100px, 16vw, 190px); display: block; pointer-events: none; }
+    .campo { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(100px, 16vw, 190px); --m0: #245a35; --m1: #3d7d4c; --m3: var(--fundo); }
+    :root[data-tema="escuro"] .campo { --m0: #1b4529; --m1: #2a6139; }
     .hero-in { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 22px 16px 92px; }
     .hero-logo { display: block; width: min(280px, 72%); height: auto; margin: 0 auto; animation: cresce 1.3s cubic-bezier(.2,.8,.2,1) 0.2s backwards; }
     @keyframes nasce { from { transform: translateY(190px); opacity: 0; } }
@@ -97,8 +99,7 @@
   </header>
 
   <section class="hero">
-    <img class="campo so-claro" src="/imagens/campo-hero.svg" alt="">
-    <img class="campo so-escuro" src="/imagens/campo-hero-escuro.svg" alt="">
+    <svg class="mar campo" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><pattern id="sulcos" patternUnits="userSpaceOnUse" width="26.1818" height="40" patternTransform="skewX(-26.57)"><rect width="8" height="40" fill="#fff" fill-opacity=".1"/></pattern><path id="f0" d="M0 102C190 102 210 50 370 50C530 50 550 102 720 102C890 102 910 146 1070 146C1230 146 1250 102 1440 102V260H0Z"/><path id="f1" d="M0 152C190 152 210 114 370 114C530 114 550 152 720 152C890 152 910 184 1070 184C1230 184 1250 152 1440 152V260H0Z"/></defs><g class="sobe" style="--balanco:7s"><g class="vai" style="--tempo:46s"><use href="#f0" class="c0"/><use href="#f0" x="1440" class="c0"/><use href="#f0" fill="url(#sulcos)"/><use href="#f0" x="1440" fill="url(#sulcos)"/></g></g><g class="sobe" style="--balanco:5s"><g class="volta" style="--tempo:30s"><use href="#f1" class="c1"/><use href="#f1" x="1440" class="c1"/><use href="#f1" fill="url(#sulcos)"/><use href="#f1" x="1440" fill="url(#sulcos)"/></g></g><path d="M0 188C260 168 520 208 780 180C1040 154 1260 200 1440 178V220H0Z" class="c3"/></svg>
     <div class="hero-in">
       <img class="hero-logo so-claro" src="/imagens/logo.svg" alt="Agro Family" width="516" height="314">
       <img class="hero-logo so-escuro" src="/imagens/logo-escuro.svg" alt="" width="516" height="314">
@@ -142,6 +143,7 @@
 
   <script src="/cidade.js"></script>
   <script src="/efeitos.js"></script>
+  <script src="/acessibilidade.js" defer></script>
   <script>
     CampoCidade.exigirLocal();
     CampoCidade.mostrarFaixa(document.getElementById("faixa-cidade"));
