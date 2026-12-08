@@ -7,6 +7,9 @@ venv/
 # Segredos (chaves do Gemini e do Telegram nunca entram no repositorio)
 .env
 
+# Banco local com contas e sessões (senhas em hash, mas os dados são pessoais)
+dados/*.sqlite3
+
 # Testes e cache
 .pytest_cache/
 

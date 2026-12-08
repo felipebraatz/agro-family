@@ -1,0 +1,19 @@
+{
+  "name": "Agro Family - Desvincular conta dos alertas",
+  "description": "Desliga os alertas do tempo de uma conta excluida (vinculo_ativo = false). Chamado pelo app ao excluir a conta.",
+  "nodes": [
+    {"id": "5bb05d94-2bdc-4e14-8b2d-30e790581094", "name": "Webhook - Desvincular conta", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 96], "parameters": {"httpMethod": "POST", "path": "desvincular-conta", "responseMode": "responseNode", "options": {}}, "webhookId": "a6cf5033-dc9e-4319-85ed-0f2399c5635c"},
+    {"id": "0bcff827-00e6-418a-bf12-405fe5d56e64", "name": "Validar pedido", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [224, 96], "parameters": {"jsCode": "// Confere o conta_ref (sha256 em hex). Sem ele, nada e alterado.\nconst body = $input.first().json.body || {};\nconst ref = typeof body.conta_ref === 'string' ? body.conta_ref : '';\nconst ok = /^[a-f0-9]{64}$/.test(ref);\nreturn [{ json: { valido: ok, conta_ref: ref } }];"}},
+    {"id": "d371eea8-4eac-4e72-a358-53985b23cbd9", "name": "Pedido valido?", "type": "n8n-nodes-base.if", "typeVersion": 2.2, "position": [448, 96], "parameters": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2}, "conditions": [{"leftValue": "={{ $json.valido }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}], "combinator": "and"}, "options": {}}},
+    {"id": "0125ac32-b674-4b4c-ab3e-00aa79e1075c", "name": "[ARMAZENAMENTO] Desativar perfis da conta", "type": "n8n-nodes-base.dataTable", "typeVersion": 1, "position": [672, 0], "alwaysOutputData": true, "parameters": {"operation": "update", "dataTableId": {"__rl": true, "mode": "id", "value": "0pXKpTdEhfgP7Cwn"}, "matchType": "allConditions", "filters": {"conditions": [{"keyName": "conta_ref", "condition": "eq", "keyValue": "={{ $json.conta_ref }}"}]}, "columns": {"mappingMode": "defineBelow", "value": {"vinculo_ativo": false, "data_desvinculo": "={{ $now.toISO() }}"}, "matchingColumns": [], "schema": [], "attemptToConvertTypes": false, "convertFieldsToString": false}, "options": {}}},
+    {"id": "b264927a-5be1-49ad-98f0-75b3676070e7", "name": "Responder ok", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1, "position": [896, 0], "parameters": {"respondWith": "json", "responseBody": "{ \"ok\": true }", "options": {"responseCode": 200}}},
+    {"id": "cd004ad1-28af-4909-928a-bdf3abac3372", "name": "Responder 400", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1, "position": [672, 192], "parameters": {"respondWith": "json", "responseBody": "{ \"erro\": \"Requisicao invalida.\" }", "options": {"responseCode": 400}}}
+  ],
+  "connections": {
+    "Webhook - Desvincular conta": {"main": [[{"node": "Validar pedido", "type": "main", "index": 0}]]},
+    "Validar pedido": {"main": [[{"node": "Pedido valido?", "type": "main", "index": 0}]]},
+    "Pedido valido?": {"main": [[{"node": "[ARMAZENAMENTO] Desativar perfis da conta", "type": "main", "index": 0}], [{"node": "Responder 400", "type": "main", "index": 0}]]},
+    "[ARMAZENAMENTO] Desativar perfis da conta": {"main": [[{"node": "Responder ok", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}

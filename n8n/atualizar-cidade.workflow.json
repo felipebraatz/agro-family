@@ -1,0 +1,19 @@
+{
+  "name": "Agro Family - Atualizar cidade dos alertas",
+  "description": "Troca a cidade e as coordenadas dos perfis de alertas ligados a uma conta. Chamado pelo app ao trocar a cidade na conta.",
+  "nodes": [
+    {"id": "8ba170bb-ab5b-4e5a-9880-9b2e17286e21", "name": "Webhook - Atualizar cidade", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 96], "parameters": {"httpMethod": "POST", "path": "atualizar-cidade", "responseMode": "responseNode", "options": {}}, "webhookId": "987898ab-5de9-4b78-813d-08a9b1af0dab"},
+    {"id": "40fc1e0d-d6b2-4a9d-b6a1-3c3d37bc9a99", "name": "Validar pedido", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [224, 96], "parameters": {"jsCode": "// Confere conta_ref, cidade, UF e coordenadas. Sem isso, nada e alterado.\nconst body = $input.first().json.body || {};\nconst ref = typeof body.conta_ref === 'string' ? body.conta_ref : '';\nconst cidade = typeof body.cidade === 'string' ? body.cidade.trim() : '';\nconst estado = typeof body.estado === 'string' ? body.estado.trim().toUpperCase() : '';\nconst lat = body.latitude;\nconst lon = body.longitude;\nconst ok = /^[a-f0-9]{64}$/.test(ref)\n  && cidade.length >= 2 && cidade.length <= 80\n  && /^[A-Z]{2}$/.test(estado)\n  && typeof lat === 'number' && Number.isFinite(lat) && Math.abs(lat) <= 90\n  && typeof lon === 'number' && Number.isFinite(lon) && Math.abs(lon) <= 180;\nreturn [{ json: { valido: ok, conta_ref: ref, cidade, estado, latitude: lat, longitude: lon } }];"}},
+    {"id": "6dc93997-c9de-480e-a936-cddf0b4a0e08", "name": "Pedido valido?", "type": "n8n-nodes-base.if", "typeVersion": 2.2, "position": [448, 96], "parameters": {"conditions": {"options": {"caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2}, "conditions": [{"leftValue": "={{ $json.valido }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true", "singleValue": true}}], "combinator": "and"}, "options": {}}},
+    {"id": "61c8faa2-7e52-4603-98ee-662db1fc8ec4", "name": "[ARMAZENAMENTO] Atualizar cidade dos perfis da conta", "type": "n8n-nodes-base.dataTable", "typeVersion": 1, "position": [672, 0], "alwaysOutputData": true, "parameters": {"operation": "update", "dataTableId": {"__rl": true, "mode": "id", "value": "0pXKpTdEhfgP7Cwn"}, "matchType": "allConditions", "filters": {"conditions": [{"keyName": "conta_ref", "condition": "eq", "keyValue": "={{ $json.conta_ref }}"}]}, "columns": {"mappingMode": "defineBelow", "value": {"cidade": "={{ $json.cidade }}", "estado": "={{ $json.estado }}", "latitude": "={{ $json.latitude }}", "longitude": "={{ $json.longitude }}"}, "matchingColumns": [], "schema": [], "attemptToConvertTypes": false, "convertFieldsToString": false}, "options": {}}},
+    {"id": "213b6f46-9fc1-4870-b18e-25997d9212e2", "name": "Responder ok", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1, "position": [896, 0], "parameters": {"respondWith": "json", "responseBody": "{ \"ok\": true }", "options": {"responseCode": 200}}},
+    {"id": "62be1df3-12ef-473c-82a4-1f9cec0beace", "name": "Responder 400", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1, "position": [672, 192], "parameters": {"respondWith": "json", "responseBody": "{ \"erro\": \"Requisicao invalida.\" }", "options": {"responseCode": 400}}}
+  ],
+  "connections": {
+    "Webhook - Atualizar cidade": {"main": [[{"node": "Validar pedido", "type": "main", "index": 0}]]},
+    "Validar pedido": {"main": [[{"node": "Pedido valido?", "type": "main", "index": 0}]]},
+    "Pedido valido?": {"main": [[{"node": "[ARMAZENAMENTO] Atualizar cidade dos perfis da conta", "type": "main", "index": 0}], [{"node": "Responder 400", "type": "main", "index": 0}]]},
+    "[ARMAZENAMENTO] Atualizar cidade dos perfis da conta": {"main": [[{"node": "Responder ok", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}
