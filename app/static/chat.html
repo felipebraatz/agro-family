@@ -121,6 +121,10 @@
     const campo = document.getElementById("pergunta");
     const botaoEnviar = document.getElementById("btn-enviar");
     let enviando = false;
+    // Últimas mensagens da conversa: vão junto com cada pergunta para o assistente entender "e amanhã?".
+    // Ficam só na memória da página (somem ao recarregar) e o servidor não guarda nada.
+    const MAX_HISTORICO = 6;
+    let historico = [];
 
     const lerLocal = CampoCidade.lerLocal;
     CampoCidade.exigirLocal();
@@ -155,7 +159,7 @@
       }
       espera.append(pensando);
       const local = lerLocal();
-      const corpo = { pergunta };
+      const corpo = { pergunta, historico };
       if (local && local.lat !== undefined) {
         corpo.lat = Math.round(local.lat * 100) / 100;
         corpo.lon = Math.round(local.lon * 100) / 100;
@@ -173,6 +177,10 @@
           throw new Error(detalhe);
         }
         espera.textContent = dados.resposta;
+        historico = historico.concat(
+          { papel: "pessoa", texto: pergunta },
+          { papel: "app", texto: dados.resposta },
+        ).slice(-MAX_HISTORICO);
       } catch (erro) {
         espera.classList.add("erro");
         espera.textContent = erro instanceof TypeError ? SEM_CONEXAO : erro.message;

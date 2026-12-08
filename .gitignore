@@ -12,3 +12,6 @@ venv/
 
 # Cache de respostas do SoilGrids (regenerado sozinho)
 dados/cache_solo/
+
+# Atalho local para rodar o servidor (cada pessoa tem o seu)
+rodar-servidor.bat

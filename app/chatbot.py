@@ -7,8 +7,10 @@ Como funciona:
     1. junta os dados do app (clima, solo, preço e guia de venda);
     2. manda a pergunta e os dados para o Gemini, com regras rígidas;
     3. confere a resposta: número ou nome que não está nos dados -> resposta de segurança;
-    4. garante que a resposta termina com a recomendação de procurar um técnico.
-Nenhuma pergunta ou resposta é salva no servidor.
+    4. quando o assunto é plantio, solo, colheita ou aplicação, termina com a recomendação de procurar um técnico.
+Cumprimentos e agradecimentos ("oi", "valeu") são respondidos direto, sem chamar o Gemini.
+O navegador manda as últimas mensagens da conversa (campo "historico") para o assistente entender
+perguntas curtas como "e amanhã?". Nenhuma pergunta ou resposta é salva no servidor.
 """
 
 import json
@@ -16,6 +18,7 @@ import logging
 import re
 import time
 import unicodedata
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException
@@ -44,7 +47,11 @@ RACIOCINIO = (config.obter("GEMINI_RACIOCINIO") or "LOW").upper()
 MAX_TOKENS_SAIDA = 2048
 
 LINHA_TECNICO = "Procure um técnico antes de plantar, colher ou aplicar qualquer produto."
-RESPOSTA_SEGURANCA = "Não tenho essa informação. Procure um técnico ou a Emater."
+O_QUE_SEI = (
+    "Posso dizer como vai ficar o tempo e a chuva da semana, se tem risco de geada, como está o solo da sua região, "
+    "o preço dos produtos na Ceasa e como vender para a prefeitura."
+)
+RESPOSTA_SEGURANCA = f"Não tenho essa informação. {O_QUE_SEI} Para outros assuntos, procure um técnico ou a Emater."
 MENSAGEM_SEM_CHAVE = "O chat ainda não está disponível neste momento."
 MENSAGEM_COTA = "O limite de uso do chat acabou por hoje. Tente de novo amanhã."
 MENSAGEM_CHAVE_RECUSADA = "O chat está fora do ar: a chave do Gemini foi recusada. Avise quem cuida do app."
@@ -53,10 +60,14 @@ MENSAGEM_MODELO = "O chat está fora do ar: o modelo do Gemini não foi encontra
 log = logging.getLogger("agro_family.chat")
 AVISO_CHAT = "As respostas são uma estimativa feita com os dados do app. Não substituem a análise de laboratório nem o técnico."
 
-PROMPT_SISTEMA = f"""Você é o assistente do Agro Family, um app para o agricultor familiar brasileiro.
+PROMPT_SISTEMA = """Você é o assistente do Agro Family, um app para o agricultor familiar brasileiro.
+Você sabe falar sobre: o tempo e a chuva da semana, risco de geada, frio e calor, o solo da região,
+o preço dos produtos na Ceasa e como vender (por exemplo, para a prefeitura e a merenda escolar).
 Regras obrigatórias:
-1. Responda só com os dados fornecidos na mensagem, na seção DADOS. Não use nenhum outro conhecimento.
-2. Se a resposta não estiver nos dados, responda exatamente: "Não tenho essa informação."
+1. Conversa (cumprimento, agradecimento, "tudo bem?", "o que você faz?", "quem é você?"): responda com simpatia,
+    em 1 ou 2 frases, sem números, e diga em que você pode ajudar, com um exemplo de pergunta.
+2. Perguntas sobre tempo, solo, preço ou venda: responda só com os dados da seção DADOS. Não use outro conhecimento.
+    Se a resposta não estiver nos dados, responda exatamente: "Não tenho essa informação."
 3. Não invente números, nomes de produtos, marcas, doses ou datas.
 4. Escreva em português do Brasil, simples, para quem não estudou agronomia. Frases curtas, de ação. No máximo 5 frases.
 5. Não use markdown, listas ou emojis.
@@ -69,7 +80,9 @@ Regras obrigatórias:
 10. "Vale plantar agora?" ou parecido: diga como estão a chuva da semana, o risco de geada e o solo, usando os dados.
     Não indique cultura, dose nem data de plantio; diga que a decisão deve ser feita com o técnico.
 11. Preço sem dizer o produto: liste os produtos de "produtos_com_preco" e peça para escrever o nome do produto.
-12. Termine sempre com a frase: "{LINHA_TECNICO}"
+12. As mensagens anteriores da conversa servem para entender perguntas curtas como "e amanhã?" ou "e o tomate?".
+    Os números e fatos da resposta continuam vindo só da seção DADOS.
+13. Não termine com recomendação de procurar técnico: o app coloca esse aviso quando precisa.
 """
 
 # Palavras com maiúscula que podem aparecer mesmo sem estar nos dados.
@@ -92,17 +105,32 @@ class ErroGemini(Exception):
 router = APIRouter(prefix="/api", tags=["chat"])
 
 
+MAX_HISTORICO = 6  # últimas mensagens da conversa enviadas ao Gemini (3 perguntas e 3 respostas)
+MAX_TEXTO_HISTORICO = 800  # corta mensagens longas para não gastar tokens
+
+
+class MensagemAnterior(BaseModel):
+    """Mensagem já trocada na conversa. Vem do navegador a cada pedido; o servidor não guarda nada."""
+    papel: Literal["pessoa", "app"]
+    texto: str = Field(..., max_length=2000)
+
+
 class PerguntaChat(BaseModel):
     pergunta: str = Field(..., min_length=1, max_length=1000)
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
     produto: str | None = Field(None, max_length=60)
+    historico: list[MensagemAnterior] = Field(default_factory=list, max_length=20)
 
 
 # ---------- dados ----------
 
-def juntar_dados(pergunta: str, lat: float | None, lon: float | None, produto: str | None) -> dict:
-    """Chama as ferramentas disponíveis. Uma ferramenta que falha fica de fora, sem quebrar o chat."""
+def juntar_dados(pergunta: str, lat: float | None, lon: float | None, produto: str | None, contexto: str = "") -> dict:
+    """Chama as ferramentas disponíveis. Uma ferramenta que falha fica de fora, sem quebrar o chat.
+
+    `contexto` são as perguntas anteriores da conversa: em "e semana que vem?" depois de
+    "quanto vale o tomate?", o preço do tomate continua nos dados.
+    """
     dados: dict = {"venda": GUIA_VENDA}
     if lat is not None and lon is not None:
         for nome, ferramenta in (("clima", ferramenta_clima), ("solo", ferramenta_solo)):
@@ -111,6 +139,9 @@ def juntar_dados(pergunta: str, lat: float | None, lon: float | None, produto: s
             except Exception:  # noqa: BLE001 - qualquer falha externa só tira o dado
                 pass
     produtos = produtos_na_pergunta(pergunta)
+    for item in produtos_na_pergunta(contexto) if contexto else []:
+        if item not in produtos:
+            produtos.append(item)
     if produto and produto not in produtos:
         produtos.append(produto)
     precos = []
@@ -181,19 +212,94 @@ def resposta_confiavel(resposta: str, texto_dados: str, pergunta: str) -> bool:
     return True
 
 
-def finalizar(texto: str) -> str:
-    """Garante uma única linha do técnico, no fim."""
+# Assuntos em que a decisão é do técnico: só nesses a resposta termina com LINHA_TECNICO.
+_PEDE_TECNICO = re.compile(
+    r"plant|semea|semente|muda|colh|aplic|adub|calcar|calag|\bph\b|solo|terra|veneno|agrotox|defensiv|"
+    r"praga|doenc|fung|inset|irrig|\brega|lavoura|cultiv|\bdose|ureia|herbicid"
+)
+
+
+def pede_tecnico(*textos: str) -> bool:
+    return any(_PEDE_TECNICO.search(_sem_acento(t)) for t in textos if t)
+
+
+def finalizar(texto: str, com_tecnico: bool) -> str:
+    """Tira a linha do técnico que o modelo tenha escrito e, se o assunto pede, põe uma única, no fim."""
     corpo = texto.replace(LINHA_TECNICO, "").strip()
+    if not com_tecnico:
+        return corpo
     return f"{corpo}\n\n{LINHA_TECNICO}" if corpo else LINHA_TECNICO
 
 
-def resposta_segura() -> str:
-    return finalizar(RESPOSTA_SEGURANCA)
+def resposta_segura(com_tecnico: bool) -> str:
+    return finalizar(RESPOSTA_SEGURANCA, com_tecnico)
+
+
+# ---------- conversa simples (sem Gemini) ----------
+
+_PALAVRAS_SAUDACAO = {
+    "oi", "oii", "oiii", "ola", "opa", "eai", "e", "ai", "bom", "boa", "dia", "tarde", "noite", "tudo", "td",
+    "bem", "beleza", "blz", "como", "vai", "voce", "vc", "esta", "ta", "salve", "hey", "amigo", "amiga",
+    "assistente", "pessoal", "ei",
+}
+_PALAVRAS_AGRADECIMENTO = {"obrigado", "obrigada", "obg", "brigado", "brigada", "valeu", "vlw", "agradeco", "muito", "mto"}
+_PALAVRAS_DESPEDIDA = {"tchau", "flw", "falou"}
+
+
+def resposta_de_conversa(pergunta: str) -> str | None:
+    """Responde cumprimento, agradecimento e despedida sem chamar o Gemini (rápido e sem gastar cota).
+
+    Só entra quando a mensagem inteira é conversa ("oi", "bom dia, tudo bem?", "valeu").
+    Se tiver qualquer outra palavra ("oi, vai chover?"), devolve None e a pergunta segue para o Gemini.
+    """
+    texto = " " + " ".join(re.sub(r"[^a-z ]", " ", _sem_acento(pergunta)).split()) + " "
+    texto = texto.replace(" ate logo ", " tchau ").replace(" ate mais ", " tchau ")
+    palavras = texto.split()
+    if not palavras or len(palavras) > 6:
+        return None
+    vocabulario = _PALAVRAS_SAUDACAO | _PALAVRAS_AGRADECIMENTO | _PALAVRAS_DESPEDIDA
+    if any(p not in vocabulario for p in palavras):
+        return None
+    conjunto = set(palavras)
+    if conjunto & (_PALAVRAS_AGRADECIMENTO - {"muito", "mto"}):
+        return "De nada! Se tiver outra dúvida sobre o tempo, o solo, os preços ou a venda, é só perguntar."
+    if conjunto & _PALAVRAS_DESPEDIDA:
+        return "Até logo! Quando precisar, é só voltar aqui."
+    texto = " ".join(palavras)
+    cumprimento = next(
+        (c for c in ("Bom dia", "Boa tarde", "Boa noite") if _sem_acento(c) in texto),
+        "Olá",
+    )
+    tudo_bem = "Tudo bem por aqui! " if "tudo" in conjunto or "como vai" in texto else ""
+    return f"{cumprimento}! {tudo_bem}Sou o assistente do Agro Family. {O_QUE_SEI} Por exemplo: Vai chover essa semana?"
 
 
 # ---------- Gemini ----------
 
-def chamar_gemini(chave: str, pergunta: str, texto_dados: str, prazo: float) -> str | None:
+def montar_conversa(historico: list[MensagemAnterior], pergunta: str, texto_dados: str) -> list[dict]:
+    """Monta `contents` do Gemini: as últimas mensagens e, no fim, os DADOS com a pergunta atual.
+
+    O Gemini espera a conversa começando pelo usuário e alternando os papéis; mensagens seguidas
+    do mesmo papel são juntadas. A linha do técnico sai das respostas antigas para o modelo não copiá-la.
+    """
+    conversa: list[dict] = []
+    for msg in historico[-MAX_HISTORICO:]:
+        papel = "user" if msg.papel == "pessoa" else "model"
+        texto = msg.texto.replace(LINHA_TECNICO, "").strip()[:MAX_TEXTO_HISTORICO]
+        if not texto or (not conversa and papel == "model"):
+            continue
+        if conversa and conversa[-1]["role"] == papel:
+            conversa[-1]["parts"][0]["text"] += f"\n{texto}"
+        else:
+            conversa.append({"role": papel, "parts": [{"text": texto}]})
+    if conversa and conversa[-1]["role"] == "user":
+        conversa.pop()  # pergunta sem resposta (deu erro): a pergunta atual entra no lugar dela
+    atual = f"DADOS:\n{texto_dados}\n\nPERGUNTA DO AGRICULTOR:\n{pergunta}"
+    conversa.append({"role": "user", "parts": [{"text": atual}]})
+    return conversa
+
+
+def chamar_gemini(chave: str, conversa: list[dict], prazo: float) -> str | None:
     """Devolve o texto do Gemini, ou None em qualquer erro ou demora.
 
     `prazo` é o instante limite (time.monotonic) para o conjunto de chamadas. Cada pedido recebe
@@ -201,7 +307,7 @@ def chamar_gemini(chave: str, pergunta: str, texto_dados: str, prazo: float) -> 
     """
     corpo = {
         "system_instruction": {"parts": [{"text": PROMPT_SISTEMA}]},
-        "contents": [{"role": "user", "parts": [{"text": f"DADOS:\n{texto_dados}\n\nPERGUNTA DO AGRICULTOR:\n{pergunta}"}]}],
+        "contents": conversa,
         "generationConfig": {
             "temperature": 0.2,  # ignorado a partir do Gemini 3.6 Flash; vale para modelos antigos
             "maxOutputTokens": MAX_TOKENS_SAIDA,
@@ -259,21 +365,28 @@ def _erro_de_chave(resposta: httpx.Response) -> bool:
 TENTATIVAS = 2  # o Gemini varia a resposta; uma segunda tentativa costuma passar
 
 
-def responder(pergunta: str, dados: dict, chave: str) -> str:
+def responder(pergunta: str, dados: dict, chave: str, historico: list[MensagemAnterior] | None = None) -> str:
+    historico = historico or []
     texto_dados = json.dumps(dados, ensure_ascii=False)
+    conversa = montar_conversa(historico, pergunta, texto_dados)
+    # Números da conversa anterior também valem (ex.: o agricultor repete "18 mm" que o app disse antes).
+    texto_conversa = " ".join(m.texto for m in historico[-MAX_HISTORICO:])
+    ultima_pessoa = next((m.texto for m in reversed(historico) if m.papel == "pessoa"), "")
+    # "E amanhã?" depois de "vale plantar?" continua sendo assunto de técnico.
+    com_tecnico = pede_tecnico(pergunta, ultima_pessoa)
     # Orçamento único para todas as tentativas e repetições: o agricultor não espera mais que TEMPO_LIMITE.
     prazo = time.monotonic() + TEMPO_LIMITE_SEGUNDOS
     for _ in range(TENTATIVAS):
-        texto = chamar_gemini(chave, pergunta, texto_dados, prazo)
+        texto = chamar_gemini(chave, conversa, prazo)
         if not texto:
             continue  # vazio ou erro: vale tentar de novo
         if "nao tenho essa informacao" in _sem_acento(texto):
             break  # resposta honesta do modelo: não repete, vai direto para a segurança
-        if resposta_confiavel(texto.replace(LINHA_TECNICO, ""), texto_dados, pergunta):
-            return finalizar(texto)
+        if resposta_confiavel(texto.replace(LINHA_TECNICO, ""), texto_dados, f"{pergunta} {texto_conversa}"):
+            return finalizar(texto, com_tecnico)
         if time.monotonic() >= prazo:
             break
-    return resposta_segura()
+    return resposta_segura(com_tecnico)
 
 
 # Perguntas que precisam da cidade escolhida (clima e solo). Sem cidade, responde-se direto, sem gastar o Gemini.
@@ -289,11 +402,16 @@ def rota_chat(entrada: PerguntaChat) -> dict:
     pergunta = entrada.pergunta.strip()
     if not pergunta:
         raise HTTPException(status_code=422, detail="Escreva a sua pergunta.")
+    conversa_simples = resposta_de_conversa(pergunta)
+    if conversa_simples:
+        return {"resposta": conversa_simples, "fontes": [], "aviso": AVISO_CHAT}
     if entrada.lat is None and _PRECISA_DE_CIDADE.search(_sem_acento(pergunta)):
-        return {"resposta": finalizar(MENSAGEM_SEM_CIDADE), "fontes": [], "aviso": AVISO_CHAT}
-    dados = juntar_dados(pergunta, entrada.lat, entrada.lon, entrada.produto)
+        return {"resposta": MENSAGEM_SEM_CIDADE, "fontes": [], "aviso": AVISO_CHAT}
+    historico = entrada.historico[-MAX_HISTORICO:]
+    contexto = " ".join(m.texto for m in historico if m.papel == "pessoa")
+    dados = juntar_dados(pergunta, entrada.lat, entrada.lon, entrada.produto, contexto)
     try:
-        texto = responder(pergunta, dados, chave)
+        texto = responder(pergunta, dados, chave, historico)
     except ErroGemini as erro:
         raise HTTPException(status_code=503, detail=str(erro)) from erro
     return {
