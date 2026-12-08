@@ -132,7 +132,7 @@
     const dados = lerUsuarioESenha(form, "cadastro-usuario", "cadastro-senha");
     if (!dados) return;
     if (dados.usuario.length < 3) { aviso(statusDe(form), "O usuário precisa ter pelo menos 3 letras.", "erro"); return; }
-    if (dados.senha.length < 6) { aviso(statusDe(form), "A senha precisa ter pelo menos 6 caracteres.", "erro"); return; }
+    if (dados.senha.length < 8) { aviso(statusDe(form), "A senha precisa ter pelo menos 8 caracteres.", "erro"); return; }
     enviando(form, async () => {
       try {
         aviso(statusDe(form), "Criando a conta...");
@@ -194,6 +194,7 @@
     const senhaAtual = $("senha-atual").value;
     const novaSenha = $("senha-nova").value;
     if (!senhaAtual || !novaSenha) { aviso(statusDe(form), "Preencha a senha de agora e a senha nova.", "erro"); return; }
+    if (novaSenha.length < 8) { aviso(statusDe(form), "A senha nova precisa ter pelo menos 8 caracteres.", "erro"); return; }
     enviando(form, async () => {
       try {
         await api("PUT", "/api/conta", { senha_atual: senhaAtual, nova_senha: novaSenha });
