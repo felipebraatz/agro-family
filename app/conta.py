@@ -17,6 +17,8 @@ O token da sessão também não: no banco fica só o sha256 dele.
 Variável de ambiente (ou .env):
     COOKIE_SEGURO=1   marca o cookie como Secure (só vai por HTTPS). Use em produção.
                       Sem ela o cookie funciona em http://127.0.0.1 para testar.
+    N8N_ATUALIZAR_CIDADE_URL     webhook do n8n que troca a cidade do perfil de alertas da conta.
+    N8N_DESVINCULAR_CONTA_URL    webhook do n8n que desliga os alertas da conta excluída.
 
 Proteções: limite de tentativas por usuário e por IP (entrar) e por IP (cadastro),
 e conferência do cabeçalho Origin em POST/PUT/DELETE (contra CSRF).
@@ -24,6 +26,7 @@ e conferência do cabeçalho Origin em POST/PUT/DELETE (contra CSRF).
 
 import hashlib
 import hmac
+import logging
 import re
 import secrets
 import sqlite3
@@ -34,10 +37,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import httpx
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.config import obter
+
+logger = logging.getLogger(__name__)
 
 # Os testes trocam este caminho por um banco temporário.
 CAMINHO_BANCO = Path(__file__).resolve().parent.parent / "dados" / "agro.sqlite3"
@@ -227,6 +233,26 @@ def _usuario_logado(banco: sqlite3.Connection, token: str | None) -> sqlite3.Row
     return linha
 
 
+def _conta_ref(usuario_id: int, criado_em: str) -> str:
+    """Identificador da conta que o n8n guarda no perfil de alertas.
+
+    Não é o id do banco: o id pode ser reaproveitado por uma conta nova, então entra também a data de criação.
+    """
+    return hashlib.sha256(f"conta:{usuario_id}:{criado_em}".encode("utf-8")).hexdigest()
+
+
+def conta_ref_do_cookie(token: str | None) -> str | None:
+    """Devolve o conta_ref da sessão válida, ou None se não houver login. Nunca levanta 401."""
+    if not token:
+        return None
+    try:
+        with conectar() as banco:
+            linha = _usuario_logado(banco, token)
+    except HTTPException:
+        return None
+    return _conta_ref(linha["id"], linha["criado_em"])
+
+
 def _cidade(linha: sqlite3.Row) -> dict | None:
     if linha["cidade_nome"] is None:
         return None
@@ -243,6 +269,24 @@ def _culturas(banco: sqlite3.Connection, usuario_id: int) -> list[dict]:
         "SELECT id, nome, area_ha FROM culturas WHERE usuario_id = ? ORDER BY id", (usuario_id,)
     ).fetchall()
     return [dict(linha) for linha in linhas]
+
+
+# ---------- avisos ao n8n (alertas ligados à conta) ----------
+
+TEMPO_LIMITE_N8N_SEGUNDOS = 10.0
+
+
+def _avisar_n8n(variavel: str, dados: dict) -> None:
+    """Chama um webhook do n8n. É best-effort: se falhar, só registra no log, sem dados pessoais."""
+    url = obter(variavel)
+    if not url:
+        logger.warning("%s não está no .env: o n8n não foi avisado.", variavel)
+        return
+    try:
+        with httpx.Client(timeout=TEMPO_LIMITE_N8N_SEGUNDOS) as cliente:
+            cliente.post(url, json=dados).raise_for_status()
+    except Exception as erro:  # rede, tempo esgotado ou resposta de erro: a conta segue normal
+        logger.warning("Falha ao avisar o n8n (%s): %s", variavel, type(erro).__name__)
 
 
 # ---------- rotas ----------
@@ -342,6 +386,7 @@ def ver_conta(sessao: str | None = Cookie(default=None)) -> dict:
 def editar_conta(dados: Edicao, sessao: str | None = Cookie(default=None)) -> dict:
     with conectar() as banco:
         linha = _usuario_logado(banco, sessao)
+        ref = _conta_ref(linha["id"], linha["criado_em"])
 
         if dados.nova_senha is not None:
             if not dados.senha_atual or not senha_confere(dados.senha_atual, linha["senha_hash"]):
@@ -360,7 +405,18 @@ def editar_conta(dados: Edicao, sessao: str | None = Cookie(default=None)) -> di
             )
 
         linha = banco.execute("SELECT * FROM usuarios WHERE id = ?", (linha["id"],)).fetchone()
-        return {"usuario": linha["usuario"], "cidade": _cidade(linha), "culturas": _culturas(banco, linha["id"])}
+        resposta = {"usuario": linha["usuario"], "cidade": _cidade(linha), "culturas": _culturas(banco, linha["id"])}
+
+    # Cidade nova na conta: o perfil de alertas ligado à conta acompanha. Cidade apagada não mexe nos alertas.
+    if dados.cidade is not None:
+        _avisar_n8n("N8N_ATUALIZAR_CIDADE_URL", {
+            "conta_ref": ref,
+            "cidade": dados.cidade.nome,
+            "estado": dados.cidade.uf.upper(),
+            "latitude": dados.cidade.lat,
+            "longitude": dados.cidade.lon,
+        })
+    return resposta
 
 
 @router.delete("")
@@ -369,8 +425,12 @@ def excluir_conta(dados: Exclusao, response: Response, sessao: str | None = Cook
         linha = _usuario_logado(banco, sessao)
         if not senha_confere(dados.senha, linha["senha_hash"]):
             raise HTTPException(status_code=401, detail="Senha errada.")
+        # Calculado antes de apagar: depois não há mais a linha para conferir.
+        ref = _conta_ref(linha["id"], linha["criado_em"])
         # As culturas e sessões caem junto (ON DELETE CASCADE).
         banco.execute("DELETE FROM usuarios WHERE id = ?", (linha["id"],))
+    # Desliga os alertas ligados à conta. Se o n8n falhar, a conta já foi apagada e isso não muda.
+    _avisar_n8n("N8N_DESVINCULAR_CONTA_URL", {"conta_ref": ref})
     response.delete_cookie(NOME_COOKIE, path="/")
     return {"ok": True}
 

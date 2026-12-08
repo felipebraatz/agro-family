@@ -8,6 +8,9 @@ Rota:
 O app não guarda nada. Ele repassa a configuração para o fluxo do n8n
 (`n8n/vinculo-sem-login.workflow.json`), que salva o perfil e devolve o link
 do bot no Telegram. O endereço do webhook fica no .env (N8N_ALERTAS_URL).
+
+Se a pessoa estiver logada na conta (cookie "sessao"), o pedido também leva
+`conta_ref`, um identificador da conta que não é o id do banco. Sem login, vai null.
 """
 
 import threading
@@ -16,10 +19,11 @@ from collections import defaultdict, deque
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Cookie, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import config
+from app.conta import conta_ref_do_cookie
 
 TEMPO_LIMITE_SEGUNDOS = 15.0
 INICIO_LINK_TELEGRAM = "https://t.me/"
@@ -75,7 +79,7 @@ def _repassar_ao_n8n(url: str, dados: dict) -> dict:
 
 
 @router.post("/config", summary="Salva os alertas escolhidos e devolve o link do Telegram")
-def salvar_config(pedido: ConfigAlertas, request: Request) -> dict:
+def salvar_config(pedido: ConfigAlertas, request: Request, sessao: str | None = Cookie(default=None)) -> dict:
     ip = request.client.host if request.client else "desconhecido"
     if not _dentro_do_limite(ip):
         raise HTTPException(status_code=429, detail=MENSAGEM_LIMITE)
@@ -85,6 +89,8 @@ def salvar_config(pedido: ConfigAlertas, request: Request) -> dict:
 
     dados = pedido.model_dump()
     dados["tipos"] = sorted(set(pedido.tipos))
+    # Com login, o perfil fica ligado à conta (troca de cidade e exclusão). Sem login, fica None.
+    dados["conta_ref"] = conta_ref_do_cookie(sessao)
     resposta = _repassar_ao_n8n(url, dados)
 
     link = resposta.get("link") if isinstance(resposta, dict) else None
