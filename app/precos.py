@@ -1,8 +1,8 @@
 """Preços de atacado das Ceasas (Conab Prohort) e calculadora de valor.
 
-Lê dados/limpos/precos.csv, com os preços médios mensais por Ceasa.
-Enquanto a planilha real da Conab não for baixada, o arquivo vem do EXEMPLO
-dados/brutos/precos_exemplo.csv (valores inventados, só para teste).
+Lê dados/limpos/precos.csv, com os preços das planilhas
+"Tabelas de Dados - Boletim Hortigranjeiro" da Conab em dados/brutos/. O preço é a média
+mensal (R$/kg) de cada Ceasa; a calculadora usa a média das Ceasas no mês mais recente.
 
 Rotas:
     GET /api/precos?produto=&quantidade=&unidade=kg   valor estimado da venda
@@ -17,14 +17,19 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 
 
+ARQUIVO_PRECOS = Path(__file__).resolve().parent.parent / "dados" / "limpos" / "precos.csv"
+FATOR_KG = {"kg": 1.0, "t": 1000.0}
+
+
 def padronizar(texto) -> str:
     """'  Abóbora  SÃO ' -> 'abobora sao'."""
     sem_acento = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"\s+", " ", sem_acento).strip().lower()
 
 
-ARQUIVO_PRECOS = Path(__file__).resolve().parent.parent / "dados" / "limpos" / "precos.csv"
-FATOR_KG = {"kg": 1.0, "t": 1000.0}
+# O CSV guarda o nome sem acento (para comparar); estes são mostrados ao produtor.
+NOMES = {"maca": "maçã", "mamao": "mamão"}
+FONTE = "Conab, Boletim Hortigranjeiro (preço médio mensal no atacado das Ceasas)"
 
 AVISO_PRECO = (
     "Este é o preço de atacado na Ceasa. Não é o que o produtor recebe: "
@@ -55,6 +60,10 @@ def listar_produtos() -> list[str]:
     return sorted({l["produto"] for l in carregar()})
 
 
+def nome_produto(produto: str) -> str:
+    return NOMES.get(produto, produto)
+
+
 def calcular_valor(produto: str, quantidade: float, unidade: str = "kg") -> dict:
     """Valor estimado = quantidade em kg x média dos preços por kg da data mais recente."""
     fator = FATOR_KG.get(padronizar(unidade))
@@ -70,12 +79,14 @@ def calcular_valor(produto: str, quantidade: float, unidade: str = "kg") -> dict
     quilos = quantidade * fator
     return {
         "produto": nome,
+        "nome": nome_produto(nome),
         "quantidade": quantidade,
         "unidade": padronizar(unidade),
         "preco_medio_kg": media,
         "valor_total": round(media * quilos, 2),
         "data": data,
         "ceasas": sorted({l["ceasa"] for l in recentes}),
+        "fonte": FONTE,
         "aviso": AVISO_PRECO,
     }
 
@@ -99,6 +110,7 @@ def rota_precos(
 @router.get("/precos/produtos", summary="Produtos com preço disponível")
 def rota_produtos() -> dict:
     try:
-        return {"produtos": listar_produtos()}
+        produtos = listar_produtos()
+        return {"produtos": produtos, "nomes": {p: nome_produto(p) for p in produtos}}
     except PrecosIndisponiveis:
         raise HTTPException(status_code=503, detail="Os preços ainda não estão disponíveis.")

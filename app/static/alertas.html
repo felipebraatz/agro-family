@@ -2,12 +2,15 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Agro Family - Alertas</title>
   <script>
     // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
     try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+    try { var anim = localStorage.getItem("agrofamily.animacoes"); if (anim === "ligadas" || anim === "desligadas") document.documentElement.dataset.animacoes = anim; } catch (e) { /* sem problema */ }
   </script>
+  <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
+  <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="/estilo.css">
   <style>
     /* Títulos e textos de apoio centralizados, como nas outras telas. */
@@ -57,14 +60,16 @@
   <header class="topo">
     <div class="topo-in">
       <a class="topo-marca" href="/menu" aria-label="Agro Family: início">
+        <img class="so-claro" src="/imagens/logo-icone.svg" alt="" width="64" height="64">
+        <img class="so-escuro" src="/imagens/logo-icone-escuro.svg" alt="" width="64" height="64">
         <span>Agro Family</span>
       </a>
       <nav class="topo-nav" aria-label="Telas do app">
-        <a href="/menu">Início</a>
-        <a href="/chat">Assistente</a>
-        <a href="/tempo-e-solo">Tempo e solo</a>
-        <a href="/vender">Vender</a>
-        <a href="/alertas" aria-current="page">Alertas</a>
+        <a href="/menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.8 12 4.5l7.5 6.3V20a1 1 0 0 1-1 1h-4.2v-5.6h-4.6V21H5.5a1 1 0 0 1-1-1z"/></svg><span>Início</span></a>
+        <a href="/chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg><span>Assistente</span></a>
+        <a href="/tempo-e-solo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9.2" r="3"/><path d="M12 3.8v1.3M7 5.4l.9.9M17 5.4l-.9.9M4.8 10.4h1.4M17.8 10.4h1.4"/><path d="M4.2 18.8c2.3-2.1 4.7-3.1 7.8-3.1s5.5 1 7.8 3.1"/></svg><span>Tempo e solo</span></a>
+        <a href="/vender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 8.2h13.6l-1.3 10a1.6 1.6 0 0 1-1.6 1.4H8.1a1.6 1.6 0 0 1-1.6-1.4l-1.3-10z"/><path d="M9 8.2c0-2 1.3-3.4 3-3.4s3 1.4 3 3.4"/></svg><span>Vender</span></a>
+        <a href="/alertas" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.2a6 6 0 1 1 12 0c0 5.6 2.4 7.3 2.4 7.3H3.6S6 14.8 6 9.2"/><path d="M10 19.2a2 2 0 0 0 4 0"/></svg><span>Alertas</span></a>
       </nav>
       <div id="faixa-cidade"></div>
     </div>
@@ -100,6 +105,7 @@
   </main>
 
   <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
   <script>
     const CHAVE_ALERTAS = "agrofamily.alertas";
     const TIPOS_PADRAO = ["chuva_forte", "geada", "vento_forte"];

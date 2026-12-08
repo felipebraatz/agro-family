@@ -31,3 +31,8 @@ def obter(nome: str) -> str | None:
     if valor is None:
         valor = _ler_env(ARQUIVO_ENV).get(nome)
     return valor or None
+
+
+def tem_chave(nome: str) -> bool:
+    """Diz só se a chave está configurada. Nunca devolve o valor."""
+    return obter(nome) is not None
