@@ -12,6 +12,3 @@ venv/
 
 # Cache de respostas do SoilGrids (regenerado sozinho)
 dados/cache_solo/
-
-# Contador de tokens do Gemini (so numeros do dia)
-dados/uso_gemini.json

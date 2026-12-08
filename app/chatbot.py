@@ -20,7 +20,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app import config, uso_tokens
+from app import config
 from app.ferramentas import (
     GUIA_VENDA,
     ferramenta_clima,
@@ -214,7 +214,6 @@ def chamar_gemini(chave: str, pergunta: str, texto_dados: str) -> str | None:
                     json=corpo,
                 )
             if resposta.status_code == 429:
-                uso_tokens.marcar_esgotado()
                 raise ErroGemini(MENSAGEM_COTA)
             if resposta.status_code in (400, 401, 403) and _erro_de_chave(resposta):
                 log.error("Gemini recusou a chave: %s", resposta.text[:300])
@@ -226,8 +225,6 @@ def chamar_gemini(chave: str, pergunta: str, texto_dados: str) -> str | None:
                 log.warning("Gemini respondeu %s: %s", resposta.status_code, resposta.text[:300])
             resposta.raise_for_status()
             json_resposta = resposta.json()
-            uso = (json_resposta.get("usageMetadata") or {}).get("totalTokenCount", 0)
-            uso_tokens.registrar(uso)
             candidato = json_resposta["candidates"][0]
             partes = (candidato.get("content") or {}).get("parts") or []
             # Partes com "thought": true são o raciocínio do modelo, não a resposta.
@@ -267,8 +264,6 @@ def rota_chat(entrada: PerguntaChat) -> dict:
     pergunta = entrada.pergunta.strip()
     if not pergunta:
         raise HTTPException(status_code=422, detail="Escreva a sua pergunta.")
-    if uso_tokens.resumo()["esgotado"]:
-        raise HTTPException(status_code=503, detail=MENSAGEM_COTA)
     dados = juntar_dados(pergunta, entrada.lat, entrada.lon, entrada.produto)
     try:
         texto = responder(pergunta, dados, chave)
@@ -278,10 +273,4 @@ def rota_chat(entrada: PerguntaChat) -> dict:
         "resposta": texto,
         "fontes": sorted(dados),
         "aviso": AVISO_CHAT,
-        "uso": uso_tokens.resumo(),
     }
-
-
-@router.get("/chat/uso", summary="Tokens gastos hoje com a chave do Gemini e o limite do dia")
-def rota_uso() -> dict:
-    return uso_tokens.resumo()
