@@ -45,8 +45,14 @@ app.mount("/fontes", StaticFiles(directory=STATIC_DIR / "fontes"), name="fontes"
 
 @app.get("/", include_in_schema=False)
 def pagina_inicial() -> FileResponse:
-    """Tela de boas-vindas: a pessoa escolhe a cidade uma vez so."""
+    """Primeira tela: entrar na conta ou criar uma (com a cidade)."""
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/cidade", include_in_schema=False)
+def pagina_cidade() -> FileResponse:
+    """Escolher a cidade sem conta: ela fica salva só neste celular."""
+    return FileResponse(STATIC_DIR / "escolher-cidade.html")
 
 
 @app.get("/menu", include_in_schema=False)

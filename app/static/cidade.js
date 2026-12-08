@@ -212,11 +212,12 @@
     };
   }
 
-  // Sem cidade salva, manda para a tela de escolha e volta para esta depois.
+  // Sem cidade salva, manda para a tela de escolha da cidade e volta para esta depois.
+  // (Não vai para a tela de login: quem já está logado seria mandado de volta ao menu, sem cidade.)
   function exigirLocal() {
     const local = lerLocal();
     if (local && local.lat !== undefined) return local;
-    location.replace("/?voltar=" + encodeURIComponent(location.pathname));
+    location.replace("/cidade?voltar=" + encodeURIComponent(location.pathname));
     return null;
   }
 

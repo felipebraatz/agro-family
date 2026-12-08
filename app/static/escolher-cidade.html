@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agro Family - Escolher a cidade</title>
+  <script>
+    // Para onde ir depois de escolher (só caminhos deste app).
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const voltar = params.get("voltar") || "";
+      window.DESTINO = /^\/[a-z][a-z-]*$/.test(voltar) && voltar !== "/cidade" ? voltar : "/menu";
+      // Cidade já salva: pula direto para o app, a menos que a pessoa queira trocar.
+      if (!params.has("trocar")) {
+        try {
+          const local = JSON.parse(localStorage.getItem("agrofamily.local"));
+          if (local && local.lat !== undefined) location.replace(window.DESTINO);
+        } catch (e) { /* sem cidade salva */ }
+      }
+    })();
+  </script>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+    try { var anim = localStorage.getItem("agrofamily.animacoes"); if (anim === "ligadas" || anim === "desligadas") document.documentElement.dataset.animacoes = anim; } catch (e) { /* sem problema */ }
+    try { if (localStorage.getItem("agrofamily.texto") === "maior") document.documentElement.dataset.texto = "maior"; if (localStorage.getItem("agrofamily.contraste") === "alto") document.documentElement.dataset.contraste = "alto"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
+  <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/estilo.css">
+  <style>
+    h1 { font-size: 1.9em; margin-top: 0; text-align: center; }
+    main { max-width: 460px; padding: 76px 16px 200px; }
+    /* A logo cresce do chão, como uma planta */
+    .logo-capa { display: block; width: min(280px, 78%); height: auto; margin: 8px auto 18px; animation: cresce 1.3s cubic-bezier(.2,.8,.2,1) backwards; }
+    @keyframes cresce { from { clip-path: inset(100% 0 0 0); transform: translateY(16px); } to { clip-path: inset(0); } }
+    h1 { animation: sobe 0.8s ease-out 0.6s backwards; }
+    .painel { animation: sobe 0.8s ease-out 0.8s backwards; }
+    .link-conta { text-align: center; margin: 4px 0 0; animation: sobe 0.8s ease-out 1s backwards; }
+    .link-conta a { display: inline-block; padding: 12px 8px; font-weight: 600; }
+    @keyframes sobe { from { opacity: 0; transform: translateY(14px); } }
+    /* Colinas de plantio no pé da página, em movimento lento */
+    .campo-base { position: fixed; left: 0; bottom: 0; width: 100%; height: clamp(120px, 22vw, 210px); z-index: -1; --m0: #cfe5d2; --m1: #7fb98a; --m2: #173f27; }
+    :root[data-tema="escuro"] .campo-base { --m0: #1b3a28; --m1: #26513a; --m2: #0a120e; }
+  </style>
+</head>
+<body>
+  <svg class="mar campo-base" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><pattern id="sulcos" patternUnits="userSpaceOnUse" width="26.1818" height="40" patternTransform="skewX(-26.57)"><rect width="8" height="40" fill="#fff" fill-opacity=".1"/></pattern><path id="f0" d="M0 96C190 96 210 50 370 50C530 50 550 96 720 96C890 96 910 136 1070 136C1230 136 1250 96 1440 96V260H0Z"/><path id="f1" d="M0 140C190 140 210 104 370 104C530 104 550 140 720 140C890 140 910 172 1070 172C1230 172 1250 140 1440 140V260H0Z"/><path id="f2" d="M0 184C190 184 210 164 370 164C530 164 550 184 720 184C890 184 910 198 1070 198C1230 198 1250 184 1440 184V260H0Z"/></defs><g class="sobe" style="--balanco:7s"><g class="vai" style="--tempo:52s"><use href="#f0" class="c0"/><use href="#f0" x="1440" class="c0"/><use href="#f0" fill="url(#sulcos)"/><use href="#f0" x="1440" fill="url(#sulcos)"/></g></g><g class="sobe" style="--balanco:5.5s"><g class="volta" style="--tempo:36s"><use href="#f1" class="c1"/><use href="#f1" x="1440" class="c1"/><use href="#f1" fill="url(#sulcos)"/><use href="#f1" x="1440" fill="url(#sulcos)"/></g></g><g class="sobe" style="--balanco:4.5s"><g class="vai" style="--tempo:26s"><use href="#f2" class="c2"/><use href="#f2" x="1440" class="c2"/><use href="#f2" fill="url(#sulcos)"/><use href="#f2" x="1440" fill="url(#sulcos)"/></g></g><path d="M0 216H1440V220H0Z" class="c2"/></svg>
+  <main>
+    <img class="logo-capa so-claro" src="/imagens/logo.svg" alt="Agro Family" width="516" height="314">
+    <img class="logo-capa so-escuro" src="/imagens/logo-escuro.svg" alt="" width="516" height="314">
+
+    <h1>Onde fica a sua roça?</h1>
+
+    <section class="painel" aria-label="Escolher a cidade">
+      <label for="cidade">Digite e escolha a cidade</label>
+      <input id="cidade" type="text" placeholder="Ex.: Cuiabá" autocomplete="off">
+      <button id="btn-cidade" type="button">Continuar</button>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <p class="link-conta"><a href="/">Já tem conta? Entrar</a></p>
+  </main>
+
+  <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
+  <script src="/acessibilidade.js" defer></script>
+  <script>
+    const campoCidade = document.getElementById("cidade");
+    const statusEl = document.getElementById("status");
+
+    function seguir() { location.href = window.DESTINO; }
+
+    const campo = CampoCidade.montar(campoCidade, { aoEscolher: seguir });
+
+    function mostrarStatus(texto, erro) {
+      statusEl.textContent = texto;
+      statusEl.classList.toggle("erro", Boolean(erro));
+    }
+
+    // Botão Continuar: só segue com uma cidade escolhida na lista.
+    function continuar() {
+      if (campo.escolhido()) { seguir(); return; }
+      mostrarStatus("Escolha a cidade na lista que aparece enquanto você digita.", true);
+      campoCidade.focus();
+    }
+
+    // Ao voltar a digitar, some o aviso.
+    campoCidade.addEventListener("input", () => mostrarStatus(""));
+    document.getElementById("btn-cidade").addEventListener("click", continuar);
+    campoCidade.addEventListener("keydown", (e) => { if (e.key === "Enter") continuar(); });
+  </script>
+</body>
+</html>
