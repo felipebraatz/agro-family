@@ -2,17 +2,23 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Agro Family - Tempo e solo</title>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
+  <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="/estilo.css">
   <style>
-    .marca + section > h2 { margin-top: 0; }
+    main > section:first-child > h2 { margin-top: 0; }
     main > section > h2, .resumo, .status, .nota-ponto, .dica-rolar { text-align: center; }
     .resumo { color: var(--texto-suave); margin: -4px 0 14px; font-size: 18px; min-height: 1.5em; }
     .status:empty { display: none; }
     .status { margin: 0 0 14px; }
     .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .alerta-item { text-align: center; }
+    .alerta-item { text-align: left; overflow-wrap: anywhere; }
 
     /* Espaço reservado enquanto a previsão carrega: mesmo tamanho dos dias de verdade. */
     .esqueleto {
@@ -87,21 +93,28 @@
       background: var(--alerta); color: var(--alerta-fundo);
       font-size: 14px; font-weight: 800;
     }
-    /* Celular: a semana rola para o lado em vez de empilhar. */
-    @media (max-width: 560px) {
-      .dias {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        padding: 10px 2px 8px;
-        margin: -10px -2px 0;
-        scrollbar-width: none;
+    /* No celular e no tablet estreito, cada dia vira uma linha. */
+    @media (max-width: 860px) {
+      .dias { display: flex; flex-direction: column; gap: 8px; }
+      .dia {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px 6px;
+        padding: 10px 12px;
+        text-align: left;
+        min-width: 0;
       }
-      .dias::-webkit-scrollbar { display: none; }
-      .dia { flex: 0 0 78px; scroll-snap-align: start; }
+      .dia-nome { min-width: 2.8em; font-size: 15px; }
+      .dia-data { font-size: 13px; }
+      .dia-icone { width: 26px; height: 26px; margin: 0; flex: none; }
+      .dia-max { margin-left: auto; font-size: 17px; }
+      .dia-min { font-size: 14px; }
+      .dia-chuva { margin-top: 0; font-size: 12px; padding: 2px 5px; }
+      .dia-marca { top: 50%; right: 8px; margin-top: -11px; }
     }
-    .dica-rolar { display: none; font-size: 15px; color: var(--texto-suave); margin: 6px 0 0; }
-    @media (max-width: 560px) { .dica-rolar { display: block; } }
+    .dica-rolar { display: none; }
 
     /* ---------- Solo ---------- */
     .solo-cartao {
@@ -111,13 +124,11 @@
       padding: 18px 20px;
       margin-bottom: 12px;
     }
-    .solo-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    .solo-numero { white-space: nowrap; }
+    .solo-topo { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+    .solo-numero { white-space: normal; }
     .solo-cartao h3 {
       font-size: 15px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       color: var(--texto-suave);
       margin: 0;
     }
@@ -197,14 +208,25 @@
   </style>
 </head>
 <body>
-  <main>
-    <header class="marca">
-      <a class="marca-link" href="/menu" aria-label="Agro Family: voltar ao início">
-        <span class="marca-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg></span>
-        <span class="marca-nome">Agro Family</span>
+  <header class="topo">
+    <div class="topo-in">
+      <a class="topo-marca" href="/menu" aria-label="Agro Family: início">
+        <img class="so-claro" src="/imagens/logo-icone.svg" alt="" width="64" height="64">
+        <img class="so-escuro" src="/imagens/logo-icone-escuro.svg" alt="" width="64" height="64">
+        <span>Agro Family</span>
       </a>
-      <p id="faixa-cidade"></p>
-    </header>
+      <nav class="topo-nav" aria-label="Telas do app">
+        <a href="/menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.8 12 4.5l7.5 6.3V20a1 1 0 0 1-1 1h-4.2v-5.6h-4.6V21H5.5a1 1 0 0 1-1-1z"/></svg><span>Início</span></a>
+        <a href="/chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg><span>Assistente</span></a>
+        <a href="/tempo-e-solo" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9.2" r="3"/><path d="M12 3.8v1.3M7 5.4l.9.9M17 5.4l-.9.9M4.8 10.4h1.4M17.8 10.4h1.4"/><path d="M4.2 18.8c2.3-2.1 4.7-3.1 7.8-3.1s5.5 1 7.8 3.1"/></svg><span>Tempo e solo</span></a>
+        <a href="/vender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 8.2h13.6l-1.3 10a1.6 1.6 0 0 1-1.6 1.4H8.1a1.6 1.6 0 0 1-1.6-1.4l-1.3-10z"/><path d="M9 8.2c0-2 1.3-3.4 3-3.4s3 1.4 3 3.4"/></svg><span>Vender</span></a>
+        <a href="/alertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.2a6 6 0 1 1 12 0c0 5.6 2.4 7.3 2.4 7.3H3.6S6 14.8 6 9.2"/><path d="M10 19.2a2 2 0 0 0 4 0"/></svg><span>Alertas</span></a>
+      </nav>
+      <div id="faixa-cidade"></div>
+    </div>
+  </header>
+
+  <main>
 
     <section aria-labelledby="titulo-tempo">
       <h2 id="titulo-tempo">Clima</h2>
@@ -224,6 +246,7 @@
   </main>
 
   <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
   <script>
     const SEM_CONEXAO = "Sem conexão com a internet. Verifique o sinal e tente de novo.";
 

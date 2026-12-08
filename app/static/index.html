@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Agro Family</title>
   <script>
     // Para onde ir depois de escolher (só caminhos deste app).
@@ -19,19 +19,32 @@
       }
     })();
   </script>
+  <script>
+    // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
+    try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+  </script>
+  <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
+  <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="/estilo.css">
   <style>
     h1 { font-size: 1.9em; margin-top: 0; text-align: center; }
+    main { max-width: 460px; padding: 76px 16px 200px; }
+    /* A logo cresce do chão, como uma planta */
+    .logo-capa { display: block; width: min(280px, 78%); height: auto; margin: 8px auto 18px; animation: cresce 1.3s cubic-bezier(.2,.8,.2,1) backwards; }
+    @keyframes cresce { from { clip-path: inset(100% 0 0 0); transform: translateY(16px); } to { clip-path: inset(0); } }
+    h1 { animation: sobe 0.8s ease-out 0.6s backwards; }
+    .painel { animation: sobe 0.8s ease-out 0.8s backwards; }
+    @keyframes sobe { from { opacity: 0; transform: translateY(14px); } }
+    /* Colinas de plantio no pé da página, em movimento lento */
+    .campo-base { position: fixed; left: 0; bottom: 0; width: 100%; height: clamp(120px, 22vw, 210px); z-index: -1; pointer-events: none; }
   </style>
 </head>
 <body>
+  <img class="campo-base so-claro" src="/imagens/campo-base.svg" alt="">
+  <img class="campo-base so-escuro" src="/imagens/campo-base-escuro.svg" alt="">
   <main>
-    <div class="marca">
-      <span class="marca-icone" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 9 5 4 5c0 4.5 3 7 8 7z"/><path d="M12 10c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z"/></svg>
-      </span>
-      <span class="marca-nome">Agro Family</span>
-    </div>
+    <img class="logo-capa so-claro" src="/imagens/logo.svg" alt="Agro Family" width="516" height="314">
+    <img class="logo-capa so-escuro" src="/imagens/logo-escuro.svg" alt="" width="516" height="314">
 
     <h1>Onde fica a sua roça?</h1>
 
@@ -45,6 +58,7 @@
   </main>
 
   <script src="/cidade.js"></script>
+  <script src="/efeitos.js"></script>
   <script>
     const campoCidade = document.getElementById("cidade");
     const statusEl = document.getElementById("status");

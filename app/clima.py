@@ -75,7 +75,7 @@ def montar_previsao(lat: float, lon: float, dados: dict) -> dict:
 
 
 def buscar_previsao(lat: float, lon: float) -> dict:
-    """Busca e limpa a previsão de 7 dias. Reaproveitada pelo chatbot e pelo script de alertas."""
+    """Busca e limpa a previsão de 7 dias. Reaproveitada pelo chatbot e pelos alertas."""
     dados = _pedir(
         PREVISAO_URL,
         {
