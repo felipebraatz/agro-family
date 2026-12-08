@@ -3,21 +3,6 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Alertas diários\nÀs 7h (Brasília), lê os perfis ativos, consulta a previsão de 7 dias no Open-Meteo e envia os alertas escolhidos. As regras são as de app/alertas.py.",
-        "height": 280,
-        "width": 520
-      },
-      "id": "a1e70000-0001-4a00-9000-000000000001",
-      "name": "Nota - Alertas",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -60,
-        -360
-      ]
-    },
-    {
-      "parameters": {
         "rule": {
           "interval": [
             {
