@@ -1,0 +1,250 @@
+{
+  "name": "Agro Family - Alertas diarios do tempo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Alertas diários\nÀs 7h (Brasília), lê os perfis ativos, consulta a previsão de 7 dias no Open-Meteo e envia os alertas escolhidos. As regras são as de app/alertas.py.",
+        "height": 280,
+        "width": 520
+      },
+      "id": "a1e70000-0001-4a00-9000-000000000001",
+      "name": "Nota - Alertas",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "a1e70000-0010-4a00-9000-000000000010",
+      "name": "Todo dia as 7h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0pXKpTdEhfgP7Cwn"
+        },
+        "matchType": "allConditions",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "vinculo_ativo",
+              "condition": "eq",
+              "keyValue": "={{ true }}"
+            }
+          ]
+        }
+      },
+      "id": "a1e70000-0011-4a00-9000-000000000011",
+      "name": "[ARMAZENAMENTO] Buscar perfis ativos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "notes": "Data Table perfis, só vinculo_ativo = true."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Monta a URL da previsão de cada perfil.\nconst DIARIO = 'temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max';\nconst saida = [];\nfor (const item of $input.all()) {\n  const p = item.json || {};\n  const lat = Number(p.latitude);\n  const lon = Number(p.longitude);\n  const tipos = String(p.tipos || '').split(',').map(t => t.trim()).filter(Boolean);\n  if (!p.telegram_chat_id || !Number.isFinite(lat) || !Number.isFinite(lon) || tipos.length === 0) {\n    continue;\n  }\n  const cidade = p.estado ? p.cidade + ' (' + p.estado + ')' : (p.cidade || 'sua cidade');\n  const url = 'https://api.open-meteo.com/v1/forecast'\n    + '?latitude=' + encodeURIComponent(lat)\n    + '&longitude=' + encodeURIComponent(lon)\n    + '&daily=' + DIARIO\n    + '&timezone=' + encodeURIComponent('America/Sao_Paulo')\n    + '&forecast_days=7';\n  saida.push({ json: { perfil_id: String(p.perfil_id || ''), chat_id: String(p.telegram_chat_id), cidade, tipos, url } });\n}\nreturn saida;"
+      },
+      "id": "a1e70000-0012-4a00-9000-000000000012",
+      "name": "Preparar perfis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "notes": "Pula perfis sem chat, sem coordenadas ou sem tipo escolhido."
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1e70000-0013-4a00-9000-000000000013",
+      "name": "Consultar previsao (Open-Meteo)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Uma chamada por perfil. Erro em uma cidade não para as outras."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mesmas regras e textos de app/alertas.py.\nconst LIMITE_CHUVA_MM = 50;\nconst LIMITE_GEADA_C = 3;\nconst LIMITE_RAJADA_KMH = 60;\nconst LINHA_TECNICO = 'Procure um técnico antes de plantar, colher ou aplicar qualquer produto.';\n\nconst numero = v => (typeof v === 'number' && Number.isFinite(v)) ? v : null;\nconst formatar = v => Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',');\n\nconst perfis = $('Preparar perfis').all();\nconst saida = [];\n\n$input.all().forEach((resp, i) => {\n  const p = perfis[i] ? perfis[i].json : null;\n  if (!p) return;\n  const d = (resp.json || {}).daily;\n  if (!d || !Array.isArray(d.time)) {\n    saida.push({ json: { ...p, tem_alerta: false, falha: true, quantidade_alertas: 0, mensagem: '' } });\n    return;\n  }\n\n  const alertas = [];\n  d.time.forEach((data, k) => {\n    const chuva = numero((d.precipitation_sum || [])[k]);\n    const minima = numero((d.temperature_2m_min || [])[k]);\n    const rajada = numero((d.wind_gusts_10m_max || [])[k]);\n    if (p.tipos.includes('chuva_forte') && chuva !== null && chuva > LIMITE_CHUVA_MM) {\n      alertas.push({ data, texto: 'Chuva forte: ' + formatar(chuva) + ' mm em um dia. Risco de temporal ou enchente. Proteja animais e máquinas e evite aplicar produto. ' + LINHA_TECNICO });\n    }\n    if (p.tipos.includes('geada') && minima !== null && minima < LIMITE_GEADA_C) {\n      alertas.push({ data, texto: 'Risco de geada: mínima de ' + formatar(minima) + ' °C. Proteja as mudas e a horta. ' + LINHA_TECNICO });\n    }\n    if (p.tipos.includes('vento_forte') && rajada !== null && rajada > LIMITE_RAJADA_KMH) {\n      alertas.push({ data, texto: 'Vento forte: rajadas de ' + formatar(rajada) + ' km/h. Pode derrubar plantas e estufas. ' + LINHA_TECNICO });\n    }\n  });\n\n  const linhas = ['Agro Family - Alertas para ' + p.cidade + ':'];\n  for (const a of alertas) linhas.push('- ' + a.data + ': ' + a.texto);\n  saida.push({\n    json: {\n      ...p,\n      tem_alerta: alertas.length > 0,\n      falha: false,\n      quantidade_alertas: alertas.length,\n      mensagem: alertas.length ? linhas.join('\\n') : ''\n    }\n  });\n});\n\nreturn saida;"
+      },
+      "id": "a1e70000-0014-4a00-9000-000000000014",
+      "name": "Montar alertas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "notes": "Limites: 50 mm, 3 °C e 60 km/h, como em app/alertas.py."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1e70001-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.tem_alerta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1e70000-0015-4a00-9000-000000000015",
+      "name": "So quem tem alerta",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.mensagem }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1e70000-0016-4a00-9000-000000000016",
+      "name": "Enviar alerta",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        0
+      ],
+      "webhookId": "7d0b1c52-3e0a-4c4f-8a51-2f9b6f0c1a07",
+      "credentials": {
+        "telegramApi": {
+          "id": "EXEMPLO_ID_TELEGRAM",
+          "name": "Agro Family - Telegram Bot"
+        }
+      },
+      "notes": "Envia só quando há alerta para o perfil."
+    }
+  ],
+  "connections": {
+    "Todo dia as 7h": {
+      "main": [
+        [
+          {
+            "node": "[ARMAZENAMENTO] Buscar perfis ativos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "[ARMAZENAMENTO] Buscar perfis ativos": {
+      "main": [
+        [
+          {
+            "node": "Preparar perfis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar perfis": {
+      "main": [
+        [
+          {
+            "node": "Consultar previsao (Open-Meteo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar previsao (Open-Meteo)": {
+      "main": [
+        [
+          {
+            "node": "Montar alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar alertas": {
+      "main": [
+        [
+          {
+            "node": "So quem tem alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "So quem tem alerta": {
+      "main": [
+        [
+          {
+            "node": "Enviar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {},
+  "active": false
+}
