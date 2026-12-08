@@ -3,20 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Agro Family</title>
+  <title>Agro Family - Entrar</title>
   <script>
-    // Para onde ir depois de escolher (só caminhos deste app).
+    // Para onde ir depois de entrar (só caminhos deste app).
     (function () {
-      const params = new URLSearchParams(location.search);
-      const voltar = params.get("voltar") || "";
-      window.DESTINO = /^\/[a-z]*$/.test(voltar) && voltar !== "/" ? voltar : "/menu";
-      // Cidade já salva: pula direto para o app, a menos que a pessoa queira trocar.
-      if (!params.has("trocar")) {
-        try {
-          const local = JSON.parse(localStorage.getItem("agrofamily.local"));
-          if (local && local.lat !== undefined) location.replace(window.DESTINO);
-        } catch (e) { /* sem cidade salva */ }
-      }
+      const voltar = new URLSearchParams(location.search).get("voltar") || "";
+      window.DESTINO = /^\/[a-z][a-z-]*$/.test(voltar) ? voltar : "/menu";
     })();
   </script>
   <script>
@@ -29,63 +21,242 @@
   <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="/estilo.css">
   <style>
-    h1 { font-size: 1.9em; margin-top: 0; text-align: center; }
-    main { max-width: 460px; padding: 76px 16px 200px; }
-    /* A logo cresce do chão, como uma planta */
-    .logo-capa { display: block; width: min(280px, 78%); height: auto; margin: 8px auto 18px; animation: cresce 1.3s cubic-bezier(.2,.8,.2,1) backwards; }
-    @keyframes cresce { from { clip-path: inset(100% 0 0 0); transform: translateY(16px); } to { clip-path: inset(0); } }
-    h1 { animation: sobe 0.8s ease-out 0.6s backwards; }
-    .painel { animation: sobe 0.8s ease-out 0.8s backwards; }
-    @keyframes sobe { from { opacity: 0; transform: translateY(14px); } }
-    /* Colinas de plantio no pé da página, em movimento lento */
-    .campo-base { position: fixed; left: 0; bottom: 0; width: 100%; height: clamp(120px, 22vw, 210px); z-index: -1; --m0: #cfe5d2; --m1: #7fb98a; --m2: #173f27; }
-    :root[data-tema="escuro"] .campo-base { --m0: #1b3a28; --m1: #26513a; --m2: #0a120e; }
+    main > h1, main > p.lead { text-align: center; }
+    .topo-marca span { display: inline !important; }
+    .painel label { margin-top: 12px; }
+    .painel label:first-of-type { margin-top: 0; }
+    .ajuda { font-size: 17px; color: var(--texto-suave); margin: 6px 0 0; }
+    .status:empty { margin: 0; min-height: 0; }
+    .status.ok { color: var(--verde); }
+
+    /* Abas Entrar / Criar conta */
+    .abas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 12px; padding: 4px; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie); }
+    .abas button { margin: 0; min-height: 48px; background: transparent; color: var(--texto-suave); box-shadow: none; }
+    .abas button[aria-selected="true"] { background: var(--verde); color: var(--texto-botao); }
+    @media (hover: hover) { .abas button[aria-selected="false"]:hover { background: var(--verde-suave); color: var(--verde-escuro); } }
+
+    .vista:not([hidden]) { animation: aparece 0.3s ease-out; }
+    @keyframes aparece { from { opacity: 0; transform: translateY(10px); } }
+
+    .sem-conta { text-align: center; margin: 8px 0 0; }
+    .sem-conta a { display: inline-block; padding: 12px 8px; font-size: 17px; color: var(--texto-suave); }
   </style>
 </head>
 <body>
-  <svg class="mar campo-base" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><pattern id="sulcos" patternUnits="userSpaceOnUse" width="26.1818" height="40" patternTransform="skewX(-26.57)"><rect width="8" height="40" fill="#fff" fill-opacity=".1"/></pattern><path id="f0" d="M0 96C190 96 210 50 370 50C530 50 550 96 720 96C890 96 910 136 1070 136C1230 136 1250 96 1440 96V260H0Z"/><path id="f1" d="M0 140C190 140 210 104 370 104C530 104 550 140 720 140C890 140 910 172 1070 172C1230 172 1250 140 1440 140V260H0Z"/><path id="f2" d="M0 184C190 184 210 164 370 164C530 164 550 184 720 184C890 184 910 198 1070 198C1230 198 1250 184 1440 184V260H0Z"/></defs><g class="sobe" style="--balanco:7s"><g class="vai" style="--tempo:52s"><use href="#f0" class="c0"/><use href="#f0" x="1440" class="c0"/><use href="#f0" fill="url(#sulcos)"/><use href="#f0" x="1440" fill="url(#sulcos)"/></g></g><g class="sobe" style="--balanco:5.5s"><g class="volta" style="--tempo:36s"><use href="#f1" class="c1"/><use href="#f1" x="1440" class="c1"/><use href="#f1" fill="url(#sulcos)"/><use href="#f1" x="1440" fill="url(#sulcos)"/></g></g><g class="sobe" style="--balanco:4.5s"><g class="vai" style="--tempo:26s"><use href="#f2" class="c2"/><use href="#f2" x="1440" class="c2"/><use href="#f2" fill="url(#sulcos)"/><use href="#f2" x="1440" fill="url(#sulcos)"/></g></g><path d="M0 216H1440V220H0Z" class="c2"/></svg>
-  <main>
-    <img class="logo-capa so-claro" src="/imagens/logo.svg" alt="Agro Family" width="516" height="314">
-    <img class="logo-capa so-escuro" src="/imagens/logo-escuro.svg" alt="" width="516" height="314">
+  <header class="topo">
+    <div class="topo-in">
+      <div class="topo-marca">
+        <img class="so-claro" src="/imagens/logo-icone.svg" alt="" width="64" height="64">
+        <img class="so-escuro" src="/imagens/logo-icone-escuro.svg" alt="" width="64" height="64">
+        <span>Agro Family</span>
+      </div>
+    </div>
+  </header>
 
-    <h1>Onde fica a sua roça?</h1>
+  <main class="estreito">
+    <h1>Bem-vindo</h1>
+    <p id="status-geral" class="status" role="status" aria-live="polite">Carregando...</p>
 
-    <section class="painel" aria-label="Escolher a cidade">
-      <label for="cidade">Digite e escolha a cidade</label>
-      <input id="cidade" type="text" placeholder="Ex.: Cuiabá" autocomplete="off">
-      <button id="btn-cidade" type="button">Continuar</button>
-    </section>
+    <div id="telas" hidden>
+      <p class="lead">Entre na sua conta ou crie uma para usar o app em qualquer aparelho.</p>
 
-    <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div class="abas" role="tablist" aria-label="Entrar ou criar conta">
+        <button type="button" role="tab" id="aba-entrar" aria-controls="form-entrar" aria-selected="true">Entrar</button>
+        <button type="button" role="tab" id="aba-cadastro" aria-controls="form-cadastro" aria-selected="false" tabindex="-1">Criar conta</button>
+      </div>
+
+      <form id="form-entrar" class="painel vista" role="tabpanel" aria-labelledby="aba-entrar" novalidate>
+        <label for="entrar-usuario">Usuário</label>
+        <input id="entrar-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required>
+        <label for="entrar-senha">Senha</label>
+        <input id="entrar-senha" type="password" autocomplete="current-password" placeholder=" " required>
+        <button type="submit">Entrar</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <form id="form-cadastro" class="painel vista" role="tabpanel" aria-labelledby="aba-cadastro" novalidate hidden>
+        <label for="cadastro-usuario">Escolha um usuário</label>
+        <input id="cadastro-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required aria-describedby="ajuda-usuario">
+        <p id="ajuda-usuario" class="ajuda">De 3 a 20 caracteres: letras sem acento, números, ponto, hífen ou _.</p>
+        <label for="cadastro-senha">Escolha uma senha</label>
+        <input id="cadastro-senha" type="password" autocomplete="new-password" placeholder=" " required aria-describedby="ajuda-senha">
+        <p id="ajuda-senha" class="ajuda">Pelo menos 8 caracteres. Guarde a senha: ela serve para entrar em outro aparelho.</p>
+        <label for="cadastro-cidade">Cidade da sua roça</label>
+        <input id="cadastro-cidade" type="text" placeholder="Ex.: Cuiabá" aria-describedby="ajuda-cidade">
+        <p id="ajuda-cidade" class="ajuda">Digite e escolha a cidade na lista que aparece.</p>
+        <button type="submit">Criar conta</button>
+        <p class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <p class="sem-conta"><a href="/cidade">Continuar sem conta</a></p>
+    </div>
   </main>
 
   <script src="/cidade.js"></script>
   <script src="/efeitos.js"></script>
   <script src="/acessibilidade.js" defer></script>
   <script>
-    const campoCidade = document.getElementById("cidade");
-    const statusEl = document.getElementById("status");
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const statusGeral = $("status-geral");
 
-    function seguir() { location.href = window.DESTINO; }
+      // ---------- Conversa com o servidor (igual à tela de conta) ----------
+      async function api(metodo, caminho, corpo) {
+        const opcoes = { method: metodo, credentials: "same-origin", headers: {} };
+        if (corpo !== undefined) {
+          opcoes.headers["Content-Type"] = "application/json";
+          opcoes.body = JSON.stringify(corpo);
+        }
+        let resposta;
+        try { resposta = await fetch(caminho, opcoes); } catch (e) { throw new Error("Sem conexão. Verifique o sinal e tente de novo."); }
+        const dados = await resposta.json().catch(() => null);
+        if (!resposta.ok) {
+          const erro = new Error(mensagemDeErro(resposta.status, dados));
+          erro.status = resposta.status;
+          throw erro;
+        }
+        return dados;
+      }
 
-    const campo = CampoCidade.montar(campoCidade, { aoEscolher: seguir });
+      function mensagemDeErro(status, dados) {
+        const detalhe = dados && dados.detail;
+        if (typeof detalhe === "string") return detalhe;
+        if (status === 422) return "Confira o que foi digitado e tente de novo.";
+        if (status === 429) return "Muitas tentativas. Espere um pouco e tente de novo.";
+        return "Não deu certo agora. Tente de novo.";
+      }
 
-    function mostrarStatus(texto, erro) {
-      statusEl.textContent = texto;
-      statusEl.classList.toggle("erro", Boolean(erro));
-    }
+      function aviso(el, texto, tipo) {
+        el.textContent = texto || "";
+        el.classList.toggle("erro", tipo === "erro");
+        el.classList.toggle("ok", tipo === "ok");
+      }
+      const statusDe = (form) => form.querySelector(".status");
 
-    // Botão Continuar: só segue com uma cidade escolhida na lista.
-    function continuar() {
-      if (campo.escolhido()) { seguir(); return; }
-      mostrarStatus("Escolha a cidade na lista que aparece enquanto você digita.", true);
-      campoCidade.focus();
-    }
+      // Trava o botão enquanto espera o servidor, para não mandar duas vezes.
+      async function enviando(form, tarefa) {
+        const botao = form.querySelector("button[type=submit]");
+        botao.disabled = true;
+        try { await tarefa(); } finally { botao.disabled = false; }
+      }
 
-    // Ao voltar a digitar, some o aviso.
-    campoCidade.addEventListener("input", () => mostrarStatus(""));
-    document.getElementById("btn-cidade").addEventListener("click", continuar);
-    campoCidade.addEventListener("keydown", (e) => { if (e.key === "Enter") continuar(); });
+      // ---------- Cidade: formato do celular <-> formato da conta ----------
+      // A conta só aceita cidade com nome, UF de 2 letras e coordenadas.
+      function localParaConta(local) {
+        if (!local || typeof local.lat !== "number" || typeof local.lon !== "number") return null;
+        const nome = local.cidade || local.nome;
+        if (!nome || !local.uf || local.uf.length !== 2) return null;
+        return { nome, uf: local.uf, lat: local.lat, lon: local.lon };
+      }
+
+      function cidadeDaContaParaLocal(c) {
+        return { nome: c.uf ? c.nome + " - " + c.uf : c.nome, cidade: c.nome, uf: c.uf, lat: c.lat, lon: c.lon };
+      }
+
+      function seguir() { location.replace(window.DESTINO); }
+
+      // ---------- Abas ----------
+      const abas = [$("aba-entrar"), $("aba-cadastro")];
+      function mostrarAba(aba, focar) {
+        abas.forEach((a) => {
+          const ativa = a === aba;
+          a.setAttribute("aria-selected", String(ativa));
+          a.tabIndex = ativa ? 0 : -1;
+          $(a.getAttribute("aria-controls")).hidden = !ativa;
+        });
+        if (focar) aba.focus();
+      }
+      abas.forEach((aba, i) => {
+        aba.addEventListener("click", () => mostrarAba(aba, false));
+        aba.addEventListener("keydown", (e) => {
+          let alvo = null;
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") alvo = abas[(i + 1) % abas.length];
+          else if (e.key === "Home") alvo = abas[0];
+          else if (e.key === "End") alvo = abas[abas.length - 1];
+          if (alvo) { e.preventDefault(); mostrarAba(alvo, true); }
+        });
+      });
+      if (location.hash === "#criar") mostrarAba(abas[1], false);
+
+      const campoCidade = CampoCidade.montar($("cadastro-cidade"));
+      $("cadastro-cidade").addEventListener("input", () => aviso(statusDe($("form-cadastro")), ""));
+
+      function lerUsuarioESenha(form, idUsuario, idSenha) {
+        const usuario = $(idUsuario).value.trim();
+        const senha = $(idSenha).value;
+        if (!usuario || !senha) { aviso(statusDe(form), "Preencha o usuário e a senha.", "erro"); return null; }
+        return { usuario, senha };
+      }
+
+      // ---------- Entrar ----------
+      $("form-entrar").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const dados = lerUsuarioESenha(form, "entrar-usuario", "entrar-senha");
+        if (!dados) return;
+        enviando(form, async () => {
+          try {
+            aviso(statusDe(form), "Entrando...");
+            const conta = await api("POST", "/api/conta/entrar", dados);
+            if (conta && conta.cidade) {
+              // A cidade da conta passa a ser a cidade deste celular.
+              CampoCidade.salvarLocal(cidadeDaContaParaLocal(conta.cidade));
+            } else {
+              // Conta antiga sem cidade: leva a do celular para a conta, se tiver.
+              const cidade = localParaConta(CampoCidade.lerLocal());
+              if (cidade) await api("PUT", "/api/conta", { cidade }).catch(() => null);
+            }
+            aviso(statusDe(form), "Pronto! Abrindo o app...", "ok");
+            seguir();
+          } catch (erro) {
+            aviso(statusDe(form), erro.message, "erro");
+          }
+        });
+      });
+
+      // ---------- Criar conta (com a cidade) ----------
+      $("form-cadastro").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const dados = lerUsuarioESenha(form, "cadastro-usuario", "cadastro-senha");
+        if (!dados) return;
+        if (dados.usuario.length < 3) { aviso(statusDe(form), "O usuário precisa ter pelo menos 3 letras.", "erro"); return; }
+        if (dados.senha.length < 8) { aviso(statusDe(form), "A senha precisa ter pelo menos 8 caracteres.", "erro"); return; }
+        const cidade = localParaConta(campoCidade.escolhido());
+        if (!cidade) {
+          aviso(statusDe(form), "Escolha a cidade na lista que aparece enquanto você digita.", "erro");
+          $("cadastro-cidade").focus();
+          return;
+        }
+        enviando(form, async () => {
+          try {
+            aviso(statusDe(form), "Criando a conta...");
+            const criada = await api("POST", "/api/conta/cadastro", { ...dados, cidade });
+            // O cadastro não abre a sessão: entra logo em seguida com o mesmo usuário e senha.
+            await api("POST", "/api/conta/entrar", dados);
+            CampoCidade.salvarLocal(cidadeDaContaParaLocal((criada && criada.cidade) || cidade));
+            aviso(statusDe(form), "Pronto! Conta criada. Abrindo o app...", "ok");
+            seguir();
+          } catch (erro) {
+            aviso(statusDe(form), erro.message, "erro");
+          }
+        });
+      });
+
+      // ---------- Início: quem já está logado vai direto para o app ----------
+      api("GET", "/api/conta")
+        .then((conta) => {
+          // Celular sem cidade e conta com cidade: traz a cidade da conta para este aparelho.
+          if (conta && conta.cidade && !localParaConta(CampoCidade.lerLocal())) {
+            CampoCidade.salvarLocal(cidadeDaContaParaLocal(conta.cidade));
+          }
+          seguir();
+        })
+        .catch((erro) => {
+          $("telas").hidden = false;
+          aviso(statusGeral, erro.status === 401 ? "" : erro.message, erro.status === 401 ? "" : "erro");
+        });
+    })();
   </script>
 </body>
 </html>
