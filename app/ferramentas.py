@@ -103,14 +103,28 @@ def ferramenta_solo(lat: float, lon: float) -> dict:
     return {"valores": solo["valores"], "frases": solo["frases"], "fonte": solo["fonte"], "observacao": "estimativa regional, não é análise do terreno"}
 
 
+MESES = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+         "agosto", "setembro", "outubro", "novembro", "dezembro")
+
+
+def _nome_do_mes(aaaa_mm: str) -> str:
+    """'2026-10' -> 'outubro de 2026'."""
+    try:
+        ano, mes = (int(x) for x in str(aaaa_mm).split("-")[:2])
+        return f"{MESES[mes - 1]} de {ano}"
+    except (ValueError, IndexError):
+        return str(aaaa_mm)
+
+
 def ferramenta_preco(produto: str) -> dict:
     preco = calcular_valor(produto, 1, "kg")
     return {
-        "produto": preco["produto"],
+        "produto": preco["nome"],
         "preco_medio_kg_atacado": preco["preco_medio_kg"],
-        "data": preco["data"],
+        "mes": _nome_do_mes(preco["data"]),
         "ceasas": preco["ceasas"],
-        "observacao": "preço de atacado na Ceasa; não é o que o produtor recebe",
+        "fonte": preco["fonte"],
+        "observacao": "média do mês nas Ceasas; preço de atacado, não é o que o produtor recebe",
     }
 
 

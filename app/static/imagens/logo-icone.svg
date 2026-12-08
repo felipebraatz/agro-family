@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Agro Family">
+  <g id="i">
+  <defs>
+    <clipPath id="i-c"><rect width="64" height="64" rx="15"/></clipPath>
+  </defs>
+  <g clip-path="url(#i-c)">
+    <rect width="64" height="64" fill="#1C4030"/>
+    <path d="M0 48.2C15 39.2 26 43 32 48 40 42.2 51 39.4 64 47.2V64H0Z" fill="#2E6B48"/>
+    <path d="M12 27.4 32 10.4 52 27.4h-6.4L32 17.8 18.4 27.4H12Z" fill="#E0B15C"/>
+    <rect x="30.4" y="32.4" width="3.2" height="17.4" rx="1.6" fill="#F4F0E6"/>
+    <path d="M32 42c-6.2-.2-12.6-5-15-12 5.2.8 10 4.2 13.2 9 .9 1.4 1.5 2.3 1.8 3z" fill="#F4F0E6"/>
+    <path d="M32.6 38.2c6-.4 11.6-4.4 14.2-10.4-4.8.9-9.2 3.8-12.2 8-.8 1.1-1.5 2-2 2.4z" fill="#F3E2B0"/>
+  </g>
+</g>
+</svg>

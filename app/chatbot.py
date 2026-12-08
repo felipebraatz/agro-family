@@ -14,6 +14,7 @@ Nenhuma pergunta ou resposta é salva no servidor.
 import json
 import logging
 import re
+import time
 import unicodedata
 
 import httpx
@@ -30,9 +31,9 @@ from app.ferramentas import (
 )
 from app.precos import PrecosIndisponiveis, listar_produtos
 
-# Nome do modelo conferido na documentação do Gemini (ai.google.dev) em dez/2026.
+# Flash-Lite é a linha mais rápida e barata do Gemini (menos tokens por resposta).
 # Pode ser trocado sem mexer no código: GEMINI_MODELO=... no .env.
-MODELO_PADRAO = "gemini-3.8-flash"
+MODELO_PADRAO = "gemini-3.5-flash-lite"
 MODELO_GEMINI = config.obter("GEMINI_MODELO") or MODELO_PADRAO
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
 TEMPO_LIMITE_SEGUNDOS = 20
@@ -61,6 +62,8 @@ Regras obrigatórias:
 5. Não use markdown, listas ou emojis.
 6. Preço da Ceasa é de atacado: deixe claro que não é o que o produtor recebe.
 7. Escreva os números com algarismos (14 °C, 8,6 mm), nunca por extenso.
+    Preços sempre com "R$" na frente (R$ 5,00 por kg), nunca só o número.
+    Chuva: logo depois de cada valor em mm, coloque entre parênteses a intensidade: (baixa) até 5 mm, (média) de 5 a 20 mm, (alta) acima de 20 mm. Ex.: "domingo, 6/12, com 18,1 mm (média)".
 8. Fale dos dias pelo nome do campo "dia" (ex.: "sexta-feira, 4/12"), nunca no formato 2026-12-04.
 9. Frio ou calor: responda com as temperaturas mínima e máxima da seção "temperaturas" e diga em que dia.
 10. "Vale plantar agora?" ou parecido: diga como estão a chuva da semana, o risco de geada e o solo, usando os dados.
@@ -157,8 +160,12 @@ def _nomes_proprios(texto: str) -> list[str]:
 
 
 def resposta_confiavel(resposta: str, texto_dados: str, pergunta: str) -> bool:
-    """Falso se a resposta trouxer número ou nome que não está nos dados nem na pergunta."""
-    base = f"{texto_dados} {pergunta} {PROMPT_SISTEMA}"
+    """Falso se a resposta trouxer número ou nome que não está nos dados nem na pergunta.
+
+    O prompt de sistema não entra na base: os números dele (5, 20, 50...) são exemplos de regra,
+    não dados, e aceitá-los deixaria passar números inventados.
+    """
+    base = f"{texto_dados} {pergunta}"
     aceitos = _numeros_aceitos(base)
     for n in _numeros(resposta):
         if _canonico(n) not in aceitos:
@@ -186,8 +193,12 @@ def resposta_segura() -> str:
 
 # ---------- Gemini ----------
 
-def chamar_gemini(chave: str, pergunta: str, texto_dados: str) -> str | None:
-    """Devolve o texto do Gemini, ou None em qualquer erro ou demora."""
+def chamar_gemini(chave: str, pergunta: str, texto_dados: str, prazo: float) -> str | None:
+    """Devolve o texto do Gemini, ou None em qualquer erro ou demora.
+
+    `prazo` é o instante limite (time.monotonic) para o conjunto de chamadas. Cada pedido recebe
+    só o tempo que sobrou, para que as repetições não estourem o limite total.
+    """
     corpo = {
         "system_instruction": {"parts": [{"text": PROMPT_SISTEMA}]},
         "contents": [{"role": "user", "parts": [{"text": f"DADOS:\n{texto_dados}\n\nPERGUNTA DO AGRICULTOR:\n{pergunta}"}]}],
@@ -197,22 +208,25 @@ def chamar_gemini(chave: str, pergunta: str, texto_dados: str) -> str | None:
             "thinkingConfig": {"thinkingLevel": RACIOCINIO},
         },
     }
+    def pedir() -> httpx.Response:
+        restante = prazo - time.monotonic()
+        if restante <= 0:
+            raise httpx.ReadTimeout("tempo total do chat esgotado")
+        return cliente.post(
+            GEMINI_URL.format(modelo=MODELO_GEMINI),
+            headers={"x-goog-api-key": chave},
+            json=corpo,
+            timeout=restante,
+        )
+
     try:
         with httpx.Client(timeout=TEMPO_LIMITE_SEGUNDOS, transport=TRANSPORTE_HTTP) as cliente:
-            resposta = cliente.post(
-                GEMINI_URL.format(modelo=MODELO_GEMINI),
-                headers={"x-goog-api-key": chave},
-                json=corpo,
-            )
+            resposta = pedir()
             if resposta.status_code == 400 and "THINKING" in resposta.text.upper():
                 # Modelo que não aceita o nível de raciocínio pedido: tenta de novo sem ele.
                 log.warning("Gemini recusou thinkingConfig; repetindo sem ele: %s", resposta.text[:300])
                 corpo["generationConfig"].pop("thinkingConfig", None)
-                resposta = cliente.post(
-                    GEMINI_URL.format(modelo=MODELO_GEMINI),
-                    headers={"x-goog-api-key": chave},
-                    json=corpo,
-                )
+                resposta = pedir()
             if resposta.status_code == 429:
                 raise ErroGemini(MENSAGEM_COTA)
             if resposta.status_code in (400, 401, 403) and _erro_de_chave(resposta):
@@ -247,13 +261,24 @@ TENTATIVAS = 2  # o Gemini varia a resposta; uma segunda tentativa costuma passa
 
 def responder(pergunta: str, dados: dict, chave: str) -> str:
     texto_dados = json.dumps(dados, ensure_ascii=False)
+    # Orçamento único para todas as tentativas e repetições: o agricultor não espera mais que TEMPO_LIMITE.
+    prazo = time.monotonic() + TEMPO_LIMITE_SEGUNDOS
     for _ in range(TENTATIVAS):
-        texto = chamar_gemini(chave, pergunta, texto_dados)
-        if not texto or "nao tenho essa informacao" in _sem_acento(texto):
-            continue
+        texto = chamar_gemini(chave, pergunta, texto_dados, prazo)
+        if not texto:
+            continue  # vazio ou erro: vale tentar de novo
+        if "nao tenho essa informacao" in _sem_acento(texto):
+            break  # resposta honesta do modelo: não repete, vai direto para a segurança
         if resposta_confiavel(texto.replace(LINHA_TECNICO, ""), texto_dados, pergunta):
             return finalizar(texto)
+        if time.monotonic() >= prazo:
+            break
     return resposta_segura()
+
+
+# Perguntas que precisam da cidade escolhida (clima e solo). Sem cidade, responde-se direto, sem gastar o Gemini.
+_PRECISA_DE_CIDADE = re.compile(r"chuv|chov|frio|calor|geada|tempo|vento|solo|terra|plant|temperatur|\bph\b|lavoura|colh|rega")
+MENSAGEM_SEM_CIDADE = "Escolha a sua cidade no app para eu ver o tempo e o solo da sua região."
 
 
 @router.post("/chat", summary="Pergunta ao assistente (responde só com os dados do app)")
@@ -264,6 +289,8 @@ def rota_chat(entrada: PerguntaChat) -> dict:
     pergunta = entrada.pergunta.strip()
     if not pergunta:
         raise HTTPException(status_code=422, detail="Escreva a sua pergunta.")
+    if entrada.lat is None and _PRECISA_DE_CIDADE.search(_sem_acento(pergunta)):
+        return {"resposta": finalizar(MENSAGEM_SEM_CIDADE), "fontes": [], "aviso": AVISO_CHAT}
     dados = juntar_dados(pergunta, entrada.lat, entrada.lon, entrada.produto)
     try:
         texto = responder(pergunta, dados, chave)
