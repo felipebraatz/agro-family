@@ -78,6 +78,14 @@
 
   <main class="estreito">
 
+    <!-- ===== Aviso: alertas deste celular ainda não ligados à conta ===== -->
+    <div class="aviso" id="aviso-conta" hidden>
+      <div>
+        <p>Os alertas deste celular ainda não estão ligados à sua conta. Ligando, a troca de cidade e a exclusão da conta passam a valer para eles também.</p>
+        <button id="btn-ligar-conta" type="button" class="secundario">Ligar aos alertas da conta</button>
+      </div>
+    </div>
+
     <!-- ===== Quais alertas ===== -->
     <h2>Quais alertas você quer receber?</h2>
     <p>Olhamos a previsão toda manhã e avisamos pelo Telegram quando houver risco.</p>
@@ -161,7 +169,16 @@
       if (alertas.conectado) avisar("Toque em Salvar mudanças para valer no Telegram.");
     }));
 
-    botao.addEventListener("click", async () => {
+    // Conta logada neste navegador? Vem do servidor; sem login, o aviso não aparece.
+    let contaLogada = false;
+    const avisoConta = document.getElementById("aviso-conta");
+    const btnLigarConta = document.getElementById("btn-ligar-conta");
+
+    function mostrarAvisoConta() {
+      avisoConta.hidden = !(contaLogada && alertas.salvo && !alertas.ligado_a_conta);
+    }
+
+    async function salvar() {
       const local = CampoCidade.lerLocal();
       const tipos = tiposMarcados();
       if (!tipos.length) { avisar("Escolha pelo menos um alerta.", true); return; }
@@ -190,7 +207,11 @@
         }
         alertas.tipos = tipos;
         alertas.conectado = dados.vinculado;
+        // O servidor só liga o perfil à conta quando há login: guarda o mesmo estado aqui.
+        alertas.salvo = true;
+        alertas.ligado_a_conta = contaLogada;
         salvarAlertas(alertas);
+        mostrarAvisoConta();
         mostrarEstado();
         botao.classList.toggle("secundario", !dados.vinculado);
         if (dados.vinculado) {
@@ -205,7 +226,14 @@
         avisar("Sem conexão. Verifique o sinal e tente de novo.", true);
       } finally {
         botao.disabled = false;
+        btnLigarConta.disabled = false;
       }
+    }
+
+    botao.addEventListener("click", salvar);
+    btnLigarConta.addEventListener("click", () => {
+      btnLigarConta.disabled = true;
+      salvar();
     });
 
     CampoCidade.mostrarFaixa(document.getElementById("faixa-cidade"), () => {
@@ -213,6 +241,10 @@
       if (alertas.conectado) avisar("Toque em Salvar mudanças para os alertas seguirem a nova cidade.");
     });
     if (CampoCidade.exigirLocal()) mostrarEstado();
+
+    fetch("/api/conta", { cache: "no-store" })
+      .then((r) => { contaLogada = r.ok; mostrarAvisoConta(); })
+      .catch(() => { /* sem conta ou sem rede: o aviso simplesmente não aparece */ });
   </script>
 </body>
 </html>
