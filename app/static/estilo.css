@@ -111,7 +111,7 @@ body {
     radial-gradient(880px 420px at 100% -10%, rgba(143, 203, 156, 0.07), transparent 58%),
     var(--fundo);
 }
-body:has(.topo-nav) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+body:has(.topo-nav) { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
 
 img { max-width: 100%; }
 button, a, label, summary { touch-action: manipulation; }
@@ -182,6 +182,8 @@ p { margin: 0 0 16px; }
   min-width: 0;
   color: var(--verde-escuro);
   text-decoration: none;
+  padding: 2px;
+  margin: -2px;
   border-radius: 10px;
   font-size: 1.2rem;
   letter-spacing: -0.02em;
@@ -235,7 +237,7 @@ p { margin: 0 0 16px; }
   .topo-nav a { font-size: 11px; }
 }
 @media (min-width: 1040px) {
-  body:has(.topo-nav) { padding-bottom: 0; }
+  body:has(.topo-nav) { padding-bottom: 96px; }
   .topo-in { padding: 10px 20px; gap: 8px 16px; }
   .topo #faixa-cidade { max-width: 280px; }
   .topo-nav {
@@ -587,7 +589,7 @@ button.janela-fechar {
 button.acess-botao {
   position: fixed;
   right: 12px;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(76px + env(safe-area-inset-bottom));
   z-index: 45;
   display: grid;
   place-items: center;
@@ -606,7 +608,7 @@ button.acess-botao {
 }
 button.acess-botao svg { width: 30px; height: 30px; }
 button.acess-botao.arrastando { cursor: grabbing; transform: scale(1.06); }
-@media (min-width: 800px) { button.acess-botao { bottom: 24px; } }
+@media (min-width: 1040px) { button.acess-botao { bottom: 24px; } }
 .acess-painel { width: min(380px, calc(100vw - 20px)); }
 .acess-painel .janela-corpo h3 { margin: 16px 0 8px; color: var(--verde-escuro); }
 .acess-painel .janela-corpo h3:first-child { margin-top: 0; }

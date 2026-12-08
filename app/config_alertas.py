@@ -19,11 +19,11 @@ from collections import defaultdict, deque
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, Cookie, HTTPException, Request
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import config
-from app.conta import conta_ref_do_cookie
+from app.conta import _conferir_origem, conta_ref_do_cookie
 
 TEMPO_LIMITE_SEGUNDOS = 15.0
 INICIO_LINK_TELEGRAM = "https://t.me/"
@@ -34,7 +34,7 @@ MENSAGEM_FORA_DO_AR = "Não foi possível salvar agora. Verifique a internet e t
 # Usado pelos testes para simular a rede. Em uso normal fica None (rede real).
 TRANSPORTE_HTTP = None
 
-router = APIRouter(prefix="/api/alertas", tags=["alertas"])
+router = APIRouter(prefix="/api/alertas", tags=["alertas"], dependencies=[Depends(_conferir_origem)])
 
 # Limite por IP para a rota de config: cada chamada dispara o n8n e grava dados.
 LIMITE_POR_MINUTO = 10

@@ -21,10 +21,11 @@ import unicodedata
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app import config
+from app.conta import _conferir_origem
 from app.ferramentas import (
     GUIA_VENDA,
     ferramenta_clima,
@@ -102,7 +103,7 @@ TRANSPORTE_HTTP = None
 class ErroGemini(Exception):
     """Erro que não adianta tentar de novo (cota, chave ou modelo). Vira 503 com mensagem clara."""
 
-router = APIRouter(prefix="/api", tags=["chat"])
+router = APIRouter(prefix="/api", tags=["chat"], dependencies=[Depends(_conferir_origem)])
 
 
 MAX_HISTORICO = 6  # últimas mensagens da conversa enviadas ao Gemini (3 perguntas e 3 respostas)

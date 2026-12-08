@@ -8,8 +8,9 @@ A página de documentação das APIs (/docs) fica desligada: o app é público.
 
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.chatbot import router as chat_router
@@ -31,6 +32,14 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+@app.exception_handler(RequestValidationError)
+def corpo_invalido(request: Request, erro: RequestValidationError) -> JSONResponse:
+    """Não devolve o valor enviado (pode ser a senha) nem a mensagem em inglês."""
+    return JSONResponse(status_code=400, content={"detail": "Confira os dados enviados e tente de novo."})
+
+
 app.include_router(clima_router)
 app.include_router(precos_router)
 app.include_router(solo_router)
@@ -59,6 +68,14 @@ def pagina_cidade() -> FileResponse:
 def pagina_menu() -> FileResponse:
     """Menu com as telas do app."""
     return FileResponse(STATIC_DIR / "menu.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> Response:
+    icone = STATIC_DIR / "imagens" / "logo-icone.png"
+    if not icone.exists():
+        return Response(status_code=204)
+    return FileResponse(icone, media_type="image/png")
 
 
 @app.get("/estilo.css", include_in_schema=False)
@@ -113,6 +130,8 @@ def pagina_conta() -> FileResponse:
 def script_conta() -> FileResponse:
     """Script da tela Minha conta."""
     return FileResponse(STATIC_DIR / "conta.js", media_type="text/javascript")
+
+
 @app.get("/alertas", include_in_schema=False)
 def pagina_alertas() -> FileResponse:
     """Tela para escolher os alertas do tempo e conectar o Telegram."""

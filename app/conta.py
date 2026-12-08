@@ -31,6 +31,7 @@ import re
 import secrets
 import sqlite3
 import time
+import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -101,7 +102,7 @@ def _conferir_origem(request: Request) -> None:
     if origem is None:
         return  # chamada do mesmo site sem Origin (ou fora do navegador)
     if urlsplit(origem).netloc != request.headers.get("host"):
-        raise HTTPException(status_code=403, detail="Pedido de outro site não é aceito.")
+        raise HTTPException(status_code=403, detail="Pedido de outro endereço não é aceito.")
 
 
 router = APIRouter(prefix="/api/conta", tags=["conta"], dependencies=[Depends(_conferir_origem)])
@@ -442,6 +443,12 @@ def listar_culturas(sessao: str | None = Cookie(default=None)) -> list[dict]:
         return _culturas(banco, linha["id"])
 
 
+def _chave_cultura(nome: str) -> str:
+    """Nome para comparar: sem acento, sem espaços nas pontas e em minúsculas."""
+    sem_acento = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+    return sem_acento.strip().casefold()
+
+
 @router.post("/culturas", status_code=201)
 def adicionar_cultura(dados: NovaCultura, sessao: str | None = Cookie(default=None)) -> dict:
     nome = dados.nome.strip()
@@ -449,6 +456,8 @@ def adicionar_cultura(dados: NovaCultura, sessao: str | None = Cookie(default=No
         raise HTTPException(status_code=400, detail="Escreva o nome da cultura.")
     with conectar() as banco:
         linha = _usuario_logado(banco, sessao)
+        if any(_chave_cultura(c["nome"]) == _chave_cultura(nome) for c in _culturas(banco, linha["id"])):
+            raise HTTPException(status_code=409, detail="Essa cultura já está na sua conta.")
         cursor = banco.execute(
             "INSERT INTO culturas (usuario_id, nome, area_ha) VALUES (?, ?, ?)", (linha["id"], nome, dados.area_ha)
         )
