@@ -529,6 +529,15 @@ button.janela-fechar {
   .janela-cidade, .janela { margin-top: 4vh; width: min(560px, calc(100vw - 16px)); }
 }
 
+/* Animações: sem escolha salva, segue o aparelho (reduzir movimento). A escolha do menu vale por cima. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  :root:not([data-animacoes="ligadas"]) *, :root:not([data-animacoes="ligadas"]) *::before, :root:not([data-animacoes="ligadas"]) *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+:root[data-animacoes="desligadas"] *, :root[data-animacoes="desligadas"] *::before, :root[data-animacoes="desligadas"] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+
+/* Escolha de animações (no menu) */
+.escolha { display: flex; gap: 10px; }
+.escolha button { flex: 1; min-height: 44px; margin-top: 0; }
+.animacoes-config { margin-top: 18px; }
+.animacoes-config h2 { margin: 0 0 4px; font-size: 1.1em; }
+.animacoes-config p { margin: 0 0 12px; color: var(--texto-suave); }

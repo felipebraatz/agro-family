@@ -7,6 +7,7 @@
   <script>
     // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
     try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+    try { var anim = localStorage.getItem("agrofamily.animacoes"); if (anim === "ligadas" || anim === "desligadas") document.documentElement.dataset.animacoes = anim; } catch (e) { /* sem problema */ }
   </script>
   <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
   <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
@@ -128,6 +129,15 @@
         <span><strong>Alertas do tempo</strong>Aviso no Telegram de chuva forte, geada e vento.</span>
       </a>
     </nav>
+
+    <section class="painel animacoes-config" aria-labelledby="titulo-animacoes">
+      <h2 id="titulo-animacoes">Animações</h2>
+      <p>Movimentos da tela. Se não escolher, segue o ajuste do aparelho.</p>
+      <div class="escolha" id="escolha-animacoes">
+        <button type="button" data-valor="ligadas">Ligadas</button>
+        <button type="button" data-valor="desligadas">Desligadas</button>
+      </div>
+    </section>
   </main>
 
   <script src="/cidade.js"></script>

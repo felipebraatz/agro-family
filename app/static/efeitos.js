@@ -18,6 +18,33 @@ document.addEventListener("pointerdown", (e) => {
 // Ícones do menu: cada traço vira "comprimento 1" para o CSS conseguir desenhá-lo do começo ao fim.
 document.querySelectorAll(".icone svg *").forEach((forma) => forma.setAttribute("pathLength", "1"));
 
+// Animações ligadas / desligadas (no menu). Sem escolha salva, vale o ajuste do aparelho.
+// A escolha salva é aplicada em <html data-animacoes> pelo script no <head> de cada tela.
+(function () {
+  const grupo = document.getElementById("escolha-animacoes");
+  if (!grupo) return;
+  const raiz = document.documentElement;
+  const botoes = grupo.querySelectorAll("button");
+
+  function atualizar() {
+    // Sem escolha salva, mostra marcado o que o aparelho está fazendo.
+    const atual = raiz.dataset.animacoes ||
+      (matchMedia("(prefers-reduced-motion: reduce)").matches ? "desligadas" : "ligadas");
+    botoes.forEach((b) => {
+      const marcado = b.dataset.valor === atual;
+      b.setAttribute("aria-pressed", String(marcado));
+      b.classList.toggle("secundario", !marcado);
+    });
+  }
+
+  botoes.forEach((b) => b.addEventListener("click", () => {
+    raiz.dataset.animacoes = b.dataset.valor;
+    try { localStorage.setItem("agrofamily.animacoes", b.dataset.valor); } catch (e) { /* sem problema */ }
+    atualizar();
+  }));
+  atualizar();
+})();
+
 // Modo claro / noturno: o botão troca o tema e a escolha fica guardada neste aparelho.
 // O tema é aplicado em <html data-tema="escuro">; todas as cores vêm das variáveis do estilo.css.
 (function () {

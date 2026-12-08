@@ -7,6 +7,7 @@
   <script>
     // Aplica o tema salvo antes da página aparecer, para não piscar o claro.
     try { if (localStorage.getItem("agrofamily.tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { /* sem problema */ }
+    try { var anim = localStorage.getItem("agrofamily.animacoes"); if (anim === "ligadas" || anim === "desligadas") document.documentElement.dataset.animacoes = anim; } catch (e) { /* sem problema */ }
   </script>
   <link rel="icon" href="/imagens/logo-icone.svg" type="image/svg+xml">
   <link rel="icon" href="/imagens/logo-icone-escuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
