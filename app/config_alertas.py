@@ -10,10 +10,13 @@ O app não guarda nada. Ele repassa a configuração para o fluxo do n8n
 do bot no Telegram. O endereço do webhook fica no .env (N8N_ALERTAS_URL).
 """
 
+import threading
+import time
+from collections import defaultdict, deque
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import config
@@ -28,6 +31,25 @@ MENSAGEM_FORA_DO_AR = "Não foi possível salvar agora. Verifique a internet e t
 TRANSPORTE_HTTP = None
 
 router = APIRouter(prefix="/api/alertas", tags=["alertas"])
+
+# Limite por IP para a rota de config: cada chamada dispara o n8n e grava dados.
+LIMITE_POR_MINUTO = 10
+MENSAGEM_LIMITE = "Muitas tentativas. Espere um minuto e tente de novo."
+_pedidos_por_ip: dict[str, deque] = defaultdict(deque)
+_trava_limite = threading.Lock()
+
+
+def _dentro_do_limite(ip: str) -> bool:
+    """Guarda os horários dos últimos pedidos de cada IP e recusa quando passa de LIMITE_POR_MINUTO."""
+    agora = time.monotonic()
+    with _trava_limite:
+        fila = _pedidos_por_ip[ip]
+        while fila and agora - fila[0] > 60:
+            fila.popleft()
+        if len(fila) >= LIMITE_POR_MINUTO:
+            return False
+        fila.append(agora)
+        return True
 
 TipoAlerta = Literal["chuva_forte", "geada", "vento_forte"]
 
@@ -53,7 +75,10 @@ def _repassar_ao_n8n(url: str, dados: dict) -> dict:
 
 
 @router.post("/config", summary="Salva os alertas escolhidos e devolve o link do Telegram")
-def salvar_config(pedido: ConfigAlertas) -> dict:
+def salvar_config(pedido: ConfigAlertas, request: Request) -> dict:
+    ip = request.client.host if request.client else "desconhecido"
+    if not _dentro_do_limite(ip):
+        raise HTTPException(status_code=429, detail=MENSAGEM_LIMITE)
     url = config.obter("N8N_ALERTAS_URL")
     if not url:
         raise HTTPException(status_code=503, detail=MENSAGEM_SEM_CONFIG)
