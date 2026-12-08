@@ -538,9 +538,6 @@ button.janela-fechar {
 /* Escolha de animações (no menu) */
 .escolha { display: flex; gap: 10px; }
 .escolha button { flex: 1; min-height: 44px; margin-top: 0; }
-.animacoes-config { margin-top: 18px; }
-.animacoes-config h2 { margin: 0 0 4px; font-size: 1.1em; }
-.animacoes-config p { margin: 0 0 12px; color: var(--texto-suave); }
 
 /* ---------- Faixa de ondas (início e menu) ----------
    As camadas andam devagar para os lados e sobem e descem um pouco, como mar.
